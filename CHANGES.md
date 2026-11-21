@@ -1,59 +1,42 @@
 # Changes
 
-## 0.5.3
+## Unreleased
+
+基于上游 v0.5.1 基线的增强移植。
 
 ### ✨ 新特性 (Feat)
 
-- 升级至 `zentao-api 0.9.7`。CLI 和 MCP 支持研发需求送审和记录评审结论，CLI 分别使用 `story submit-review` 和 `story review`。
-- 测试单可用 `testtask link-case` 关联指定版本的用例，再用 `testtask batch-assign` 批量指派执行人。MCP 的 `zentao_testtask` 同步支持这两个动作。
-- `zentao task update` 和 MCP 的 `zentao_task` 支持在同一项目内移动任务。只有显式指定 `execution` 时才发送目标执行 ID。
+- **裸 ID 查看简写**: `zentao <module> <id>` 直接等价于 `get`（如 `zentao bug 24314`）。历史使用记录显示这是 AI agent 最高频的用法摩擦（上游 0.4.4 移除后 4 天内 4+ 次失败，错误提示也不指路）；无法识别的参数现在报错并给出正确写法。
+- **备注内嵌图片**: `zentao <module> comment <id> --comment <text> --image <path>`（可多次 `--image`）。上传走 multipart 并显式挂到目标对象，备注正文嵌入内嵌标记；实测服务端会把它规范化为禅道标准占位符（网页端内嵌渲染）。安全路径已验证：显式挂对象的附件不会被同 token 后续写入搬走（album-only 上传才会被搬，见 zentao-cli#25）。
+- **凭据文件**: `ZENTAO_CREDENTIALS_FILE` 指向 0600 的 KEY=VALUE 文件（ZENTAO_URL/ACCOUNT/PASSWORD/TOKEN），供无人值守自动化启用 Token 失效自动重连；真实环境变量优先，权限过宽直接报错。
+- **story create 补充 plan 字段**（数组，对应 easysoft/zentao-cli#30）。
+- **操作历史与备注（修正端点）**: 所有业务对象模块（bug/task/story/epic/requirement/testcase/testtask/feedback/ticket/product/project/execution/build/release/productplan/program）提供 `history` 与 `comment` 操作。
+  - 实测确认 ZenTao RESTful API v2 **不存在** `/actions/{objectType}/{objectID}` 端点：该路径会落入通用回退路由（module=`action`、method=数字 ID），对一切非管理员账号返回 403 `Access not allowed`。此前版本的 `bug history` 从未真正可用即源于此。
+  - `history` 改为从详情接口读取内嵌的顶层 `actions` 数组（bug/story/task/testcase/testtask/feedback/build/release/productplan）；详情不含历史的模块（product/project/execution/program/epic/requirement/ticket）回退到 `GET /action/ajaxGetList`，并把以 ID 为键的响应转换为数组。
+  - `comment` 使用 `POST /actions/comment?objectType=..&objectID=..`（回退路由到 action->comment，实测返回 `{status:'success',data:<actionID>}`），全部账号可用，无需额外权限。
+  - epic/requirement 的历史与备注按禅道存储约定使用 objectType `story`。
+- **缺失的工作流动作**: 补齐 SDK 注册表缺少的 bug `assignto`，task `pause`/`cancel`/`restart`/`assignto`，story/epic/requirement `review`，feedback/ticket `assignto`。
+- **任务工时**: task 模块提供 `recordestimate`（PUT /tasks/{id}/recordworkhour，数组形参配合 form::batchData）、`effort`（逐条工时，路径 ID 复制到查询参数以规避 routeV2 GET 不注入路径 ID 的问题）、`editeffort`、`deleteeffort`。
+- **缺失的详情动作**: build/release/testtask 新增 `get`。
+- **附件下载**: `zentao file download <fileID> [--output <dir>]` —— 原始字节流下载（绕过 JSON 管道），解析 Content-Disposition（含 RFC 5987 编码文件名），不覆盖已有文件。实测上传→下载字节一致。
+- **CLI/MCP 全量数据**: MCP 模块工具新增 `all`/`maxItems`（对齐 CLI `--all`/`--max-items`）与 `ids`/`batchFailFast`（对齐 CLI 批量语义，逐项返回结果）。
 
 ### 🐛 修复 (Fix)
 
-- `baseline create` 和 `baseline update` 的基线版本参数由 `--version` 改为 `--data-version`，避免与全局版本查询冲突。通过 `--data` 或 MCP 传参时仍使用字段 `version`。
-- MCP 业务工具报错时，结构化错误和文本均保留 SDK 提供的写入状态 `writeOutcome`。批量关联用例返回 `unknown` 时，应先核对测试单，再补交尚未关联的用例。
-
-### 🚀 优化与重构 (Refactor)
-
-- `zentao mcp serve` 的启动提示和 `/start` 接入页生成的客户端配置将服务名从 `zentao-remote` 改为 `zentao-mcp`。接入文档和中英文验证提问也使用新名称。
-
-### ✅ 测试 (Test)
-
-- HTTP MCP 的认证与请求体测试显式发送 `Host` 请求头，接收超时测试在连接仍打开时校验 `408` 响应，兼容 Bun 1.3.13 和 1.4.5。
-- 新增用例 ID 与版本配对、任务更新时按需发送目标执行 ID，以及 MCP 错误保留写入状态的回归测试。
-
-### 📝 文档 (Docs)
-
-- 命令参考更新至 43 个模块、370 个业务动作，CLI 用法新增需求评审、测试单用例管理和移动任务的示例。
-
-### 🤸 技能更新（Skill）
-
-- **zentao-cli** 补充研发需求送审、记录评审结论和核对多人评审最终状态的步骤。
-- **zentao-tour** 更新测试角色指引，补充关联用例、指派执行人和批量关联出错后的核对步骤。
-
-## 0.5.2
-
-### ✨ 新特性 (Feat)
-
-- 升级至 `zentao-api 0.9.6`。创建产品时，可先用 `zentao workflowgroup product-options` 查询已启用且非专属的产品流程，再用 `zentao product create --workflow-group <id>` 指定流程。MCP 的 `zentao_workflowgroup` 支持只读查询，`zentao_product` 的 `create` 动作可通过 `params.workflowGroup` 接收流程 ID。
-
-### 🐛 修复 (Fix)
-
-- WorkBuddy 连接器同时收到密码和 Token 时，用密码换取新 Token，解决表单中保留过期 Token 导致认证失败的问题。仅填写 Token 时仍可直接使用。
-- `zentao version` 显示实际加载的 SDK 版本。
+- **update 请求 comment 键防护**: ZenTao routeV2 会把 update 请求体中的 `comment` 当作"仅备注"开关并静默丢弃整个更新（zentao-cli#26）；现在直接拒绝并指引用 `<module> comment` 命令（auditplan/baseline/weekly 的合法 comment 字段豁免）。
+- **--sort 校验**: 语法错误立即报错；排序字段不存在于返回数据时不再静默无操作（字段筛选场景豁免，排序在筛选前执行）。
+- **file download 自动创建输出目录**（原目标目录不存在时 E2009）。
+- **--version 输出包名与解析路径**，便于排查多副本/装错包（如 liuhui.win 装了未加 scope 的官方包）。
+- **创建/更新字段补全**: bug create/update 补充 `deadline`、`module`（ZenTao 22.5 创建 Bug 实测必填 deadline 且 module 不能为 0）；project create 补充必填 `desc`。
+- **HTTP MCP 上传白名单**: 沿用上游"远程 MCP 默认禁止本地文件上传"的模型，新增 `ZENTAO_MCP_UPLOAD_ROOT` 显式开启：设置后 HTTP MCP 允许 multipart 上传，且路径经 realpath 解析后必须位于根目录内，越界即拒绝。
+- **登录页伪装 200**: 禅道在 Token 失效时可能以 HTTP 200 返回登录页 HTML；CLI 客户端统一识别并映射为 E1004，避免查询静默返回登录页、下载把登录页存成附件。
+- **空响应提示**: create/update/action 类操作返回无可展示数据时，人读格式输出服务端 message 或 `操作成功`，不再静默无输出。
+- **前缀 ID 归一化**: 数值字段接受 `case_48` 风格的前缀 ID（测试用例列表常见），`--ids case_48,49` 同样支持；同时拒绝 `1e2` 等指数写法，避免静默变成 100。
+- **Token 自动重连**: 当 profile Token 失效（E1004）且环境变量 `ZENTAO_URL`/`ZENTAO_ACCOUNT`/`ZENTAO_PASSWORD` 与当前 profile 匹配时，自动重新登录、刷新已存 Token 并重试一次（CLI 全部模块命令与 `file download`）。
 
 ### ✅ 测试 (Test)
 
-- 新增只读 MCP 跨页查询产品流程、创建产品时校验流程 ID，以及 `props` 标注 HTML 字段的回归测试。WorkBuddy 测试覆盖密码与过期 Token、错误密码与有效 Token 同时存在的情况。
-
-### 📝 文档 (Docs)
-
-- CLI 用法补充产品流程选择示例，命令参考更新至 43 个模块、366 个业务动作。
-
-### 🤸 技能更新（Skill）
-
-- **zentao-cli** 补充创建产品时如何匹配流程名称、处理多个候选项，以及在 CLI 和 MCP 中传入流程 ID。
-- **zentao-tour** 更新产品经理和项目经理的创建示例，分别说明如何选择产品流程，以及如何按项目模型和类型选择项目流程。
+- 新增扩展注册表、登录页识别、附件下载、空响应渲染、MCP 上传白名单、前缀 ID 归一化等回归测试；命令参考随注册表再生成。
 
 ## 0.5.1
 

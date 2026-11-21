@@ -100,7 +100,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 
 ## 覆盖范围
 
-开发版本 CLI **0.5.3** / SDK **0.9.7**，15 个内置一级命令、43 个模块、370 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
+开发版本 CLI **0.5.1** / SDK **0.9.3**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
 
 <a id="global-options"></a>
 
@@ -111,7 +111,6 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 | -V, --version | 显示 CLI 版本号 |
 | --format &lt;format&gt; | 输出格式 |
 | --profile &lt;key&gt; | 仅本次命令选择账号（优先于环境凭据） |
-| --prefer-password | 同时提供密码和 Token 时，本次优先用密码获取新 Token |
 | --assistant &lt;value&gt; | 本次操作来源标记；空字符串关闭标记 |
 | --config &lt;file&gt; | 配置文件路径（也支持 ZENTAO_CONFIG_FILE） |
 | --no-input | 禁止浏览器、输入提示和选择菜单 |
@@ -731,9 +730,12 @@ Options:
 ## 用户 · user
 
 ```text
-Usage: zentao user [options] [command]
+Usage: zentao user [options] [command] [target]
 
 用户
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao user get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -933,20 +935,25 @@ Options:
 ## 项目集 · program
 
 ```text
-Usage: zentao program [options] [command]
+Usage: zentao program [options] [command] [target]
 
 项目集
 
+Arguments:
+  target                      对象 ID 简写，等价于 zentao program get <target>
+
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help                  显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  list [options]             获取项目集列表（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  create [options]           创建项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  get [options] [target]     获取项目集详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]  修改项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]  删除项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                       返回对象字段定义（离线）
+  list [options]              获取项目集列表（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  create [options]            创建项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]      获取项目集详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]   修改项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]   删除项目集（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]  获取项目集历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]  添加项目集备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-program-list"></a>
@@ -1131,14 +1138,80 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --program-id | programID | path | integer | 是 | — | 项目集ID<br>{} |
 
+<a id="action-program-history"></a>
+
+## zentao program history
+
+```text
+Usage: zentao program history [options] [target]
+
+获取项目集历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 programID；也可使用命名参数
+
+Options:
+  --program-id <value>      项目集 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --program-id | programID | path | integer | 是 | — | 项目集 ID<br>{} |
+
+<a id="action-program-comment"></a>
+
+## zentao program comment
+
+```text
+Usage: zentao program comment [options] [target]
+
+添加项目集备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 programID；也可使用命名参数
+
+Options:
+  --program-id <value>    项目集 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --program-id | programID | path | integer | 是 | — | 项目集 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-product"></a>
 
 ## 产品 · product
 
 ```text
-Usage: zentao product [options] [command]
+Usage: zentao product [options] [command] [target]
 
 产品
+
+Arguments:
+  target                                     对象 ID 简写，等价于 zentao product get <target>
 
 Options:
   -h, --help                                 显示命令帮助
@@ -1156,6 +1229,8 @@ Commands:
   update [options] [target]                  修改产品（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   delete [options] [target]                  删除产品（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   repos [options] [target]                   获取产品关联的代码库列表（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
+  history [options] [target]                 获取产品历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]                 添加产品备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-product-list"></a>
@@ -1245,26 +1320,22 @@ Usage: zentao product create [options]
 创建产品（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Options:
-  --name <value>            产品名称（必填）
-  --program <value>         所属项目集
-  --line <value>            所属产品线
-  --workflow-group <value>  产品流程 ID，站点要求选择流程时必填。调用 workflowgroup/productOptions
-                            获取可选流程，传入选中项的 id。MCP 默认使用
-                            zentao_workflowgroup（action=productOptions），底层接口为
-                            GET /workflowgroups/product。
-  --type <value>            类型(normal 正常 | branch 多分支 | platform 多平台)
-  --po <value>              产品负责人
-  --reviewer <value>        评审人
-  --desc <value>            产品描述 (HTML)
-  --qd <value>              测试负责人
-  --rd <value>              发布负责人
-  --acl <value>             访问控制(open 公开 | private 私有)
-  --uid <value>             预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
-                            biz14.0 / max9.0 / ipd6.0 或更新版本。
-  --data <json|@file|@->    JSON 对象、文件或显式标准输入
-  --markdown [fields]       将 Markdown 转为 HTML。可选 desc，多个字段用逗号分隔，省略时转换本次提供的全部
-                            HTML 字段
-  -h, --help                显示命令帮助
+  --name <value>          产品名称（必填）
+  --program <value>       所属项目集
+  --line <value>          所属产品线
+  --type <value>          类型(normal 正常 | branch 多分支 | platform 多平台)
+  --po <value>            产品负责人
+  --reviewer <value>      评审人
+  --desc <value>          产品描述 (HTML)
+  --qd <value>            测试负责人
+  --rd <value>            发布负责人
+  --acl <value>           访问控制(open 公开 | private 私有)
+  --uid <value>           预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
+                          biz14.0 / max9.0 / ipd6.0 或更新版本。
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --markdown [fields]     将 Markdown 转为 HTML。可选 desc，多个字段用逗号分隔，省略时转换本次提供的全部 HTML
+                          字段
+  -h, --help              显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -1276,7 +1347,6 @@ Options:
 | --name | name | body | string | 是 | — | 产品名称<br>{} |
 | --program | program | body | integer | 否 | — | 所属项目集<br>{"format":"int32"} |
 | --line | line | body | integer | 否 | — | 所属产品线<br>{"format":"int32"} |
-| --workflow-group | workflowGroup | body | integer | 否 | — | 产品流程 ID，站点要求选择流程时必填。调用 workflowgroup/productOptions 获取可选流程，传入选中项的 id。MCP 默认使用 zentao_workflowgroup（action=productOptions），底层接口为 GET /workflowgroups/product。<br>{"format":"int32"} |
 | --type | type | body | string | 否 | — | 类型(normal 正常 \| branch 多分支 \| platform 多平台)<br>{} |
 | --po | PO | body | string | 否 | — | 产品负责人<br>{} |
 | --reviewer | reviewer | body | array | 否 | — | 评审人<br>{"items":{"type":"string"}} |
@@ -1568,14 +1638,82 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --product-id | productID | path | integer | 是 | — | 产品 ID，正整数<br>{} |
 
+<a id="action-product-history"></a>
+
+## zentao product history
+
+```text
+Usage: zentao product history [options] [target]
+
+获取产品历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 productID；也可使用命名参数
+
+Options:
+  --product-id <value>      产品 ID（必填）
+  --product <id>            productID 或 scope/scopeID 别名
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --product-id | productID | path | integer | 是 | — | 产品 ID<br>{} |
+
+<a id="action-product-comment"></a>
+
+## zentao product comment
+
+```text
+Usage: zentao product comment [options] [target]
+
+添加产品备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 productID；也可使用命名参数
+
+Options:
+  --product-id <value>    产品 ID（必填）
+  --comment <value>       备注内容（必填）
+  --product <id>          productID 或 scope/scopeID 别名
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --product-id | productID | path | integer | 是 | — | 产品 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-project"></a>
 
 ## 项目 · project
 
 ```text
-Usage: zentao project [options] [command]
+Usage: zentao project [options] [command] [target]
 
 项目
+
+Arguments:
+  target                               对象 ID 简写，等价于 zentao project get <target>
 
 Options:
   -h, --help                           显示命令帮助
@@ -1610,6 +1748,10 @@ Commands:
                                        ipd5.0）
   members [options] [target]           维护项目成员（最低版本：22.5 / biz13.5 / max8.5 /
                                        ipd5.5）
+  history [options] [target]           获取项目历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                       ipd5.0）
+  comment [options] [target]           添加项目备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                       ipd5.0）
 ```
 
 <a id="action-project-list"></a>
@@ -1786,6 +1928,7 @@ Options:
   --parent <value>          所属项目集
   --workflow-group <value>  项目流程，付费版功能，开源版可以不填（必填）
   --pm <value>              项目负责人
+  --desc <value>            项目描述（必填）
   --data <json|@file|@->    JSON 对象、文件或显式标准输入
   -h, --help                显示命令帮助
 ```
@@ -1804,6 +1947,7 @@ Options:
 | --parent | parent | body | integer | 否 | — | 所属项目集<br>{"format":"int32"} |
 | --workflow-group | workflowGroup | body | integer | 是 | — | 项目流程，付费版功能，开源版可以不填<br>{"format":"int32"} |
 | --pm | PM | body | string | 否 | — | 项目负责人<br>{} |
+| --desc | desc | body | string | 是 | — | 项目描述<br>{} |
 
 <a id="action-project-close"></a>
 
@@ -2201,14 +2345,82 @@ Options:
 | --hours | hours | body | array | 否 | — | 每日工时，与account顺序一一对应<br>{"items":{"type":"string"}} |
 | --limited | limited | body | array | 否 | — | 是否限制日期，与account顺序一一对应<br>{"items":{"type":"string"}} |
 
+<a id="action-project-history"></a>
+
+## zentao project history
+
+```text
+Usage: zentao project history [options] [target]
+
+获取项目历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 projectID；也可使用命名参数
+
+Options:
+  --project-id <value>      项目 ID（必填）
+  --project <id>            projectID 或 scope/scopeID 别名
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --project-id | projectID | path | integer | 是 | — | 项目 ID<br>{} |
+
+<a id="action-project-comment"></a>
+
+## zentao project comment
+
+```text
+Usage: zentao project comment [options] [target]
+
+添加项目备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 projectID；也可使用命名参数
+
+Options:
+  --project-id <value>    项目 ID（必填）
+  --comment <value>       备注内容（必填）
+  --project <id>          projectID 或 scope/scopeID 别名
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --project-id | projectID | path | integer | 是 | — | 项目 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-execution"></a>
 
 ## 执行 · execution
 
 ```text
-Usage: zentao execution [options] [command]
+Usage: zentao execution [options] [command] [target]
 
 执行
+
+Arguments:
+  target                                 对象 ID 简写，等价于 zentao execution get <target>
 
 Options:
   -h, --help                             显示命令帮助
@@ -2227,6 +2439,8 @@ Commands:
   update [options] [target]              修改执行（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   delete [options] [target]              删除执行（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   members [options] [target]             维护执行成员（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
+  history [options] [target]             获取执行历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]             添加执行备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-execution-list"></a>
@@ -2695,26 +2909,96 @@ Options:
 | --hours | hours | body | array | 否 | — | 每日工时，与account顺序一一对应<br>{"items":{"type":"string"}} |
 | --limited | limited | body | array | 否 | — | 是否限制日期，与account顺序一一对应<br>{"items":{"type":"string"}} |
 
+<a id="action-execution-history"></a>
+
+## zentao execution history
+
+```text
+Usage: zentao execution history [options] [target]
+
+获取执行历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 executionID；也可使用命名参数
+
+Options:
+  --execution-id <value>    执行 ID（必填）
+  --execution <id>          executionID 或 scope/scopeID 别名
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --execution-id | executionID | path | integer | 是 | — | 执行 ID<br>{} |
+
+<a id="action-execution-comment"></a>
+
+## zentao execution comment
+
+```text
+Usage: zentao execution comment [options] [target]
+
+添加执行备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 executionID；也可使用命名参数
+
+Options:
+  --execution-id <value>  执行 ID（必填）
+  --comment <value>       备注内容（必填）
+  --execution <id>        executionID 或 scope/scopeID 别名
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --execution-id | executionID | path | integer | 是 | — | 执行 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-productplan"></a>
 
 ## 产品计划 · productplan
 
 ```text
-Usage: zentao productplan [options] [command]
+Usage: zentao productplan [options] [command] [target]
 
 产品计划
 
+Arguments:
+  target                      对象 ID 简写，等价于 zentao productplan get <target>
+
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help                  显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  list [options] [target]    获取产品计划列表，支持获取产品下的产品计划（最低版本：22.0 / biz13.0 / max8.0
-                             / ipd5.0）
-  create [options]           创建产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  get [options] [target]     获取产品计划详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]  修改产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]  删除产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                       返回对象字段定义（离线）
+  list [options] [target]     获取产品计划列表，支持获取产品下的产品计划（最低版本：22.0 / biz13.0 / max8.0
+                              / ipd5.0）
+  create [options]            创建产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]      获取产品计划详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]   修改产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]   删除产品计划（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]  获取计划历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]  添加计划备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-productplan-list"></a>
@@ -2910,14 +3194,80 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --plan-id | planID | path | integer | 是 | — | 产品计划ID<br>{} |
 
+<a id="action-productplan-history"></a>
+
+## zentao productplan history
+
+```text
+Usage: zentao productplan history [options] [target]
+
+获取计划历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 planID；也可使用命名参数
+
+Options:
+  --plan-id <value>         计划 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --plan-id | planID | path | integer | 是 | — | 计划 ID<br>{} |
+
+<a id="action-productplan-comment"></a>
+
+## zentao productplan comment
+
+```text
+Usage: zentao productplan comment [options] [target]
+
+添加计划备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 planID；也可使用命名参数
+
+Options:
+  --plan-id <value>       计划 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --plan-id | planID | path | integer | 是 | — | 计划 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-story"></a>
 
 ## 需求 · story
 
 ```text
-Usage: zentao story [options] [command]
+Usage: zentao story [options] [command] [target]
 
 需求
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao story get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -2940,12 +3290,13 @@ Commands:
   activate [options] [target]       激活需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   change [options] [target]         变更需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]          关闭需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  submit-review [options] [target]  提交研发需求评审（最低版本：22.0 / biz13.0 / max8.0 /
-                                    ipd5.0）
-  review [options] [target]         评审研发需求（最低版本：22.7 / biz13.7 / max8.7 /
-                                    ipd5.7）
   get-grades [options]              获取需求层级选项（最低版本：22.5 / biz13.5 / max8.5 /
                                     ipd5.5）
+  review [options] [target]         需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]        获取需求历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
+  comment [options] [target]        添加需求备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
 ```
 
 <a id="action-story-list"></a>
@@ -3084,6 +3435,7 @@ Options:
   --project <value>       所属项目
   --execution <value>     所属执行
   --grade <value>         需求层级，可用的需求层级可以通过 story-getGrades 操作获取
+  --plan <value>          所属计划 ID（可多个）
   --uid <value>           预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
                           biz14.0 / max9.0 / ipd6.0 或更新版本。
   --product <id>          productID 或 scope/scopeID 别名
@@ -3115,6 +3467,7 @@ Options:
 | --project | project | body | integer | 否 | — | 所属项目<br>{"format":"int32"} |
 | --execution | execution | body | integer | 否 | — | 所属执行<br>{"format":"int32"} |
 | --grade | grade | body | integer | 否 | — | 需求层级，可用的需求层级可以通过 story-getGrades 操作获取<br>{} |
+| --plan | plan | body | array | 否 | — | 所属计划 ID（可多个）<br>{"items":{"type":"number"}} |
 | --uid | uid | body | string | 否 | — | 预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 / biz14.0 / max9.0 / ipd6.0 或更新版本。<br>{} |
 
 <a id="action-story-get"></a>
@@ -3394,84 +3747,6 @@ Options:
 | --closed-reason | closedReason | body | string | 是 | — | 关闭原因(done 已完成 \| subdivided 已拆分 \| duplicate 重复 \| postponed 延期 \| willnotdo 不做 \| cancel 已取消 \| bydesign 设计如此)<br>{} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
-<a id="action-story-submit-review"></a>
-
-## zentao story submit-review
-
-```text
-Usage: zentao story submit-review [options] [target]
-
-提交研发需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-
-Arguments:
-  target                  单个 storyID；也可使用命名参数
-
-Options:
-  --story-id <value>      研发需求 ID（必填）
-  --reviewer <value>      评审人账号列表（必填）
-  --data <json|@file|@->  JSON 对象、文件或显式标准输入
-  --ids <ids>             批量目标 ID，逗号分隔并去重
-  --batch-fail-fast       失败后跳过剩余目标
-  -h, --help              显示命令帮助
-```
-
-最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
-
-将需求交给指定评审人。重新送审会替换当前版本的评审记录。
-
-能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
-
-| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
-| --- | --- | --- | --- | --- | --- | --- |
-| --story-id | storyID | path | integer | 是 | — | 研发需求 ID<br>{} |
-| --reviewer | reviewer | body | array | 是 | — | 评审人账号列表<br>{"minItems":1,"items":{"type":"string"}} |
-
-<a id="action-story-review"></a>
-
-## zentao story review
-
-```text
-Usage: zentao story review [options] [target]
-
-评审研发需求（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
-
-Arguments:
-  target                     单个 storyID；也可使用命名参数
-
-Options:
-  --story-id <value>         研发需求 ID（必填）
-  --result <value>           评审结论（必填）
-  --assigned-to <value>      指派人账号
-  --pri <value>              优先级
-  --estimate <value>         预计工时
-  --reviewed-date <value>    评审时间，默认使用客户端当前本地时间（YYYY-MM-DD HH:mm:ss）
-  --closed-reason <value>    拒绝原因，result 为 reject 时必填
-  --duplicate-story <value>  重复的需求 ID，closedReason 为 duplicate 时必填
-  --comment <value>          评审意见
-  --data <json|@file|@->     JSON 对象、文件或显式标准输入
-  --ids <ids>                批量目标 ID，逗号分隔并去重
-  --batch-fail-fast          失败后跳过剩余目标
-  -h, --help                 显示命令帮助
-```
-
-最低版本：22.7 / biz13.7 / max8.7 / ipd5.7。
-
-记录当前账号的评审结论。省略指派人、优先级或预计工时时，SDK 读取一次需求详情，保留缺省字段的现值。多人评审后可用 story/get 查询最终状态。
-
-能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
-
-| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
-| --- | --- | --- | --- | --- | --- | --- |
-| --story-id | storyID | path | integer | 是 | — | 研发需求 ID<br>{} |
-| --result | result | body | string | 是 | — | 评审结论<br>{"options":[{"value":"pass","label":"通过"},{"value":"clarify","label":"有待明确"},{"value":"reject","label":"拒绝首版需求"},{"value":"revert","label":"撤销变更"}]} |
-| --assigned-to | assignedTo | body | string | 否 | — | 指派人账号<br>{} |
-| --pri | pri | body | integer | 否 | — | 优先级<br>{} |
-| --estimate | estimate | body | number | 否 | — | 预计工时<br>{} |
-| --reviewed-date | reviewedDate | body | string | 否 | — | 评审时间，默认使用客户端当前本地时间（YYYY-MM-DD HH:mm:ss）<br>{} |
-| --closed-reason | closedReason | body | string | 否 | — | 拒绝原因，result 为 reject 时必填<br>{} |
-| --duplicate-story | duplicateStory | body | integer | 否 | — | 重复的需求 ID，closedReason 为 duplicate 时必填<br>{} |
-| --comment | comment | body | string | 否 | — | 评审意见<br>{} |
-
 <a id="action-story-get-grades"></a>
 
 ## zentao story get-grades
@@ -3501,14 +3776,116 @@ Options:
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 
+<a id="action-story-review"></a>
+
+## zentao story review
+
+```text
+Usage: zentao story review [options] [target]
+
+需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                   单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>       story ID（必填）
+  --assigned-to <value>    指派给
+  --result <value>         评审结果（必填）
+  --reviewed-date <value>  评审时间（必填）
+  --comment <value>        备注（必填）
+  --data <json|@file|@->   JSON 对象、文件或显式标准输入
+  --ids <ids>              批量目标 ID，逗号分隔并去重
+  --batch-fail-fast        失败后跳过剩余目标
+  -h, --help               显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | story ID<br>{} |
+| --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
+| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
+| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
+| --comment | comment | body | string | 是 | — | 备注<br>{} |
+
+<a id="action-story-history"></a>
+
+## zentao story history
+
+```text
+Usage: zentao story history [options] [target]
+
+获取需求历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>        需求 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 需求 ID<br>{} |
+
+<a id="action-story-comment"></a>
+
+## zentao story comment
+
+```text
+Usage: zentao story comment [options] [target]
+
+添加需求备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>      需求 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 需求 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-epic"></a>
 
 ## 业务需求 · epic
 
 ```text
-Usage: zentao epic [options] [command]
+Usage: zentao epic [options] [command] [target]
 
 业务需求
+
+Arguments:
+  target                       对象 ID 简写，等价于 zentao epic get <target>
 
 Options:
   -h, --help                   显示命令帮助
@@ -3524,6 +3901,9 @@ Commands:
   activate [options] [target]  激活业务需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   change [options] [target]    变更业务需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]     关闭业务需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  review [options] [target]    业务需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]   获取业务需求历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]   添加业务需求备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-epic-list"></a>
@@ -3869,14 +4249,116 @@ Options:
 | --closed-reason | closedReason | body | string | 是 | — | 关闭原因(done 已完成 \| subdivided 已拆分 \| duplicate 重复 \| postponed 延期 \| willnotdo 不做 \| cancel 已取消 \| bydesign 设计如此)<br>{} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
+<a id="action-epic-review"></a>
+
+## zentao epic review
+
+```text
+Usage: zentao epic review [options] [target]
+
+业务需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                   单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>       epic ID（必填）
+  --assigned-to <value>    指派给
+  --result <value>         评审结果（必填）
+  --reviewed-date <value>  评审时间（必填）
+  --comment <value>        备注（必填）
+  --data <json|@file|@->   JSON 对象、文件或显式标准输入
+  --ids <ids>              批量目标 ID，逗号分隔并去重
+  --batch-fail-fast        失败后跳过剩余目标
+  -h, --help               显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | epic ID<br>{} |
+| --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
+| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
+| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
+| --comment | comment | body | string | 是 | — | 备注<br>{} |
+
+<a id="action-epic-history"></a>
+
+## zentao epic history
+
+```text
+Usage: zentao epic history [options] [target]
+
+获取业务需求历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>        业务需求 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 业务需求 ID<br>{} |
+
+<a id="action-epic-comment"></a>
+
+## zentao epic comment
+
+```text
+Usage: zentao epic comment [options] [target]
+
+添加业务需求备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>      业务需求 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 业务需求 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-requirement"></a>
 
 ## 用户需求 · requirement
 
 ```text
-Usage: zentao requirement [options] [command]
+Usage: zentao requirement [options] [command] [target]
 
 用户需求
+
+Arguments:
+  target                       对象 ID 简写，等价于 zentao requirement get <target>
 
 Options:
   -h, --help                   显示命令帮助
@@ -3892,6 +4374,9 @@ Commands:
   activate [options] [target]  激活用户需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   change [options] [target]    变更用户需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]     关闭用户需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  review [options] [target]    用户需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]   获取用户需求历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]   添加用户需求备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-requirement-list"></a>
@@ -4237,14 +4722,116 @@ Options:
 | --closed-reason | closedReason | body | string | 是 | — | 关闭原因(done 已完成 \| subdivided 已拆分 \| duplicate 重复 \| postponed 延期 \| willnotdo 不做 \| cancel 已取消 \| bydesign 设计如此)<br>{} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
+<a id="action-requirement-review"></a>
+
+## zentao requirement review
+
+```text
+Usage: zentao requirement review [options] [target]
+
+用户需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                   单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>       requirement ID（必填）
+  --assigned-to <value>    指派给
+  --result <value>         评审结果（必填）
+  --reviewed-date <value>  评审时间（必填）
+  --comment <value>        备注（必填）
+  --data <json|@file|@->   JSON 对象、文件或显式标准输入
+  --ids <ids>              批量目标 ID，逗号分隔并去重
+  --batch-fail-fast        失败后跳过剩余目标
+  -h, --help               显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | requirement ID<br>{} |
+| --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
+| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
+| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
+| --comment | comment | body | string | 是 | — | 备注<br>{} |
+
+<a id="action-requirement-history"></a>
+
+## zentao requirement history
+
+```text
+Usage: zentao requirement history [options] [target]
+
+获取用户需求历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>        用户需求 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 用户需求 ID<br>{} |
+
+<a id="action-requirement-comment"></a>
+
+## zentao requirement comment
+
+```text
+Usage: zentao requirement comment [options] [target]
+
+添加用户需求备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 storyID；也可使用命名参数
+
+Options:
+  --story-id <value>      用户需求 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 用户需求 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-bug"></a>
 
 ## Bug · bug
 
 ```text
-Usage: zentao bug [options] [command]
+Usage: zentao bug [options] [command] [target]
 
 Bug
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao bug get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -4268,6 +4855,11 @@ Commands:
   close [options] [target]          关闭Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   confirm [options] [target]        确认Bug（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
   resolve [options] [target]        解决Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  assignto [options] [target]       指派Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]        获取Bug历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
+  comment [options] [target]        添加Bug备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
 ```
 
 <a id="action-bug-list"></a>
@@ -4385,26 +4977,28 @@ Usage: zentao bug create [options]
 创建Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Options:
-  --product-id <value>    所属产品（必填）
-  --title <value>         Bug标题（必填）
-  --opened-build <value>  影响版本,主干是trunk，其他版本使用版本ID（必填）
-  --project <value>       所属项目
-  --execution <value>     所属执行
-  --severity <value>      严重程度，默认是3
-  --pri <value>           优先级，默认是3
-  --type <value>          Bug类型(codeerror 代码错误 | config 配置相关 | install 安装部署 |
-                          security 安全相关 | performance 性能问题 | standard 标准规范 |
-                          automation 测试脚本 | designdefect 设计缺陷 | others 其他)
-  --steps <value>         重现步骤 (HTML)
-  --story <value>         相关需求
-  --assigned-to <value>   指派给
-  --uid <value>           预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
-                          biz14.0 / max9.0 / ipd6.0 或更新版本。
-  --product <id>          productID 或 scope/scopeID 别名
-  --data <json|@file|@->  JSON 对象、文件或显式标准输入
-  --markdown [fields]     将 Markdown 转为 HTML。可选 steps，多个字段用逗号分隔，省略时转换本次提供的全部
-                          HTML 字段
-  -h, --help              显示命令帮助
+  --product-id <value>     所属产品（必填）
+  --title <value>          Bug标题（必填）
+  --opened-build <value>   影响版本,主干是trunk，其他版本使用版本ID（必填）
+  --project <value>        所属项目
+  --execution <value>      所属执行
+  --severity <value>       严重程度，默认是3
+  --pri <value>            优先级，默认是3
+  --type <value>           Bug类型(codeerror 代码错误 | config 配置相关 | install 安装部署 |
+                           security 安全相关 | performance 性能问题 | standard 标准规范 |
+                           automation 测试脚本 | designdefect 设计缺陷 | others 其他)
+  --steps <value>          重现步骤 (HTML)
+  --story <value>          相关需求
+  --assigned-to <value>    指派给
+  --data-deadline <value>  截止日期，格式 YYYY-MM-DD
+  --module <value>         所属模块 ID
+  --uid <value>            预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
+                           biz14.0 / max9.0 / ipd6.0 或更新版本。
+  --product <id>           productID 或 scope/scopeID 别名
+  --data <json|@file|@->   JSON 对象、文件或显式标准输入
+  --markdown [fields]      将 Markdown 转为 HTML。可选 steps，多个字段用逗号分隔，省略时转换本次提供的全部
+                           HTML 字段
+  -h, --help               显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -4424,6 +5018,8 @@ Options:
 | --steps | steps | body | string | 否 | — | 重现步骤 (HTML)<br>{} |
 | --story | story | body | integer | 否 | — | 相关需求<br>{"format":"int32"} |
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
+| --data-deadline | deadline | body | string | 否 | — | 截止日期，格式 YYYY-MM-DD<br>{} |
+| --module | module | body | number | 否 | — | 所属模块 ID<br>{} |
 | --uid | uid | body | string | 否 | — | 预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 / biz14.0 / max9.0 / ipd6.0 或更新版本。<br>{} |
 
 <a id="action-bug-get"></a>
@@ -4465,30 +5061,32 @@ Usage: zentao bug update [options] [target]
 修改Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Arguments:
-  target                  单个 bugID；也可使用命名参数
+  target                   单个 bugID；也可使用命名参数
 
 Options:
-  --bug-id <value>        Bug ID（必填）
-  --title <value>         Bug标题
-  --severity <value>      严重程度，默认是3
-  --pri <value>           优先级，默认是3
-  --type <value>          Bug类型(codeerror 代码错误 | config 配置相关 | install 安装部署 |
-                          security 安全相关 | performance 性能问题 | standard 标准规范 |
-                          automation 测试脚本 | designdefect 设计缺陷 | others 其他)
-  --opened-build <value>  影响版本,主干是trunk，其他版本使用版本ID
-  --steps <value>         重现步骤 (HTML)
-  --project <value>       所属项目
-  --execution <value>     所属执行
-  --story <value>         相关需求
-  --assigned-to <value>   指派给
-  --uid <value>           预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
-                          biz14.0 / max9.0 / ipd6.0 或更新版本。
-  --data <json|@file|@->  JSON 对象、文件或显式标准输入
-  --markdown [fields]     将 Markdown 转为 HTML。可选 steps，多个字段用逗号分隔，省略时转换本次提供的全部
-                          HTML 字段
-  --ids <ids>             批量目标 ID，逗号分隔并去重
-  --batch-fail-fast       失败后跳过剩余目标
-  -h, --help              显示命令帮助
+  --bug-id <value>         Bug ID（必填）
+  --title <value>          Bug标题
+  --severity <value>       严重程度，默认是3
+  --pri <value>            优先级，默认是3
+  --type <value>           Bug类型(codeerror 代码错误 | config 配置相关 | install 安装部署 |
+                           security 安全相关 | performance 性能问题 | standard 标准规范 |
+                           automation 测试脚本 | designdefect 设计缺陷 | others 其他)
+  --opened-build <value>   影响版本,主干是trunk，其他版本使用版本ID
+  --steps <value>          重现步骤 (HTML)
+  --project <value>        所属项目
+  --execution <value>      所属执行
+  --story <value>          相关需求
+  --assigned-to <value>    指派给
+  --data-deadline <value>  截止日期，格式 YYYY-MM-DD
+  --module <value>         所属模块 ID
+  --uid <value>            预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
+                           biz14.0 / max9.0 / ipd6.0 或更新版本。
+  --data <json|@file|@->   JSON 对象、文件或显式标准输入
+  --markdown [fields]      将 Markdown 转为 HTML。可选 steps，多个字段用逗号分隔，省略时转换本次提供的全部
+                           HTML 字段
+  --ids <ids>              批量目标 ID，逗号分隔并去重
+  --batch-fail-fast        失败后跳过剩余目标
+  -h, --help               显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -4510,6 +5108,8 @@ Options:
 | --execution | execution | body | integer | 否 | — | 所属执行<br>{"format":"int32"} |
 | --story | story | body | integer | 否 | — | 相关需求<br>{"format":"int32"} |
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
+| --data-deadline | deadline | body | string | 否 | — | 截止日期，格式 YYYY-MM-DD<br>{} |
+| --module | module | body | number | 否 | — | 所属模块 ID<br>{} |
 | --uid | uid | body | string | 否 | — | 预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 / biz14.0 / max9.0 / ipd6.0 或更新版本。<br>{} |
 
 <a id="action-bug-update-module"></a>
@@ -4748,14 +5348,112 @@ Options:
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
+<a id="action-bug-assignto"></a>
+
+## zentao bug assignto
+
+```text
+Usage: zentao bug assignto [options] [target]
+
+指派Bug（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 bugID；也可使用命名参数
+
+Options:
+  --bug-id <value>        bug ID（必填）
+  --assigned-to <value>   指派给（必填）
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --bug-id | bugID | path | integer | 是 | — | bug ID<br>{} |
+| --assigned-to | assignedTo | body | string | 是 | — | 指派给<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-bug-history"></a>
+
+## zentao bug history
+
+```text
+Usage: zentao bug history [options] [target]
+
+获取Bug历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 bugID；也可使用命名参数
+
+Options:
+  --bug-id <value>          Bug ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --bug-id | bugID | path | integer | 是 | — | Bug ID<br>{} |
+
+<a id="action-bug-comment"></a>
+
+## zentao bug comment
+
+```text
+Usage: zentao bug comment [options] [target]
+
+添加Bug备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 bugID；也可使用命名参数
+
+Options:
+  --bug-id <value>        Bug ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --bug-id | bugID | path | integer | 是 | — | Bug ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-testcase"></a>
 
 ## 测试用例 · testcase
 
 ```text
-Usage: zentao testcase [options] [command]
+Usage: zentao testcase [options] [command] [target]
 
 测试用例
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao testcase get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -4778,6 +5476,10 @@ Commands:
                                     ipd5.0）
   delete-module [options] [target]  删除用例模块（最低版本：22.5 / biz13.5 / max8.5 /
                                     ipd5.5）
+  history [options] [target]        获取用例历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
+  comment [options] [target]        添加用例备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
 ```
 
 <a id="action-testcase-list"></a>
@@ -5097,37 +5799,119 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --module-id | moduleID | path | integer | 是 | — | 模块ID<br>{} |
 
+<a id="action-testcase-history"></a>
+
+## zentao testcase history
+
+```text
+Usage: zentao testcase history [options] [target]
+
+获取用例历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 caseID；也可使用命名参数
+
+Options:
+  --case-id <value>         用例 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --case-id | caseID | path | integer | 是 | — | 用例 ID<br>{} |
+
+<a id="action-testcase-comment"></a>
+
+## zentao testcase comment
+
+```text
+Usage: zentao testcase comment [options] [target]
+
+添加用例备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 caseID；也可使用命名参数
+
+Options:
+  --case-id <value>       用例 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --case-id | caseID | path | integer | 是 | — | 用例 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-task"></a>
 
 ## 任务 · task
 
 ```text
-Usage: zentao task [options] [command]
+Usage: zentao task [options] [command] [target]
 
 任务
 
+Arguments:
+  target                             对象 ID 简写，等价于 zentao task get <target>
+
 Options:
-  -h, --help                        显示命令帮助
+  -h, --help                         显示命令帮助
 
 Commands:
-  props                             返回对象字段定义（离线）
-  list [options] [target]           获取任务列表，支持获取执行下的任务（最低版本：22.0 / biz13.0 /
-                                    max8.0 / ipd5.0）
-  modules [options] [target]        执行的任务模块树（最低版本：22.5 / biz13.5 / max8.5 /
-                                    ipd5.5）
-  create [options]                  创建任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  get [options] [target]            获取任务详情（最低版本：22.0 / biz13.0 / max8.0 /
-                                    ipd5.0）
-  update [options] [target]         修改任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update-module [options] [target]  修改任务模块（最低版本：22.5 / biz13.5 / max8.5 /
-                                    ipd5.5）
-  delete [options] [target]         删除任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete-module [options] [target]  删除任务模块（最低版本：22.5 / biz13.5 / max8.5 /
-                                    ipd5.5）
-  activate [options] [target]       激活任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  close [options] [target]          关闭任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  finish [options] [target]         完成任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  start [options] [target]          启动任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                              返回对象字段定义（离线）
+  list [options] [target]            获取任务列表，支持获取执行下的任务（最低版本：22.0 / biz13.0 /
+                                     max8.0 / ipd5.0）
+  modules [options] [target]         执行的任务模块树（最低版本：22.5 / biz13.5 / max8.5 /
+                                     ipd5.5）
+  create [options]                   创建任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]             获取任务详情（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  update [options] [target]          修改任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update-module [options] [target]   修改任务模块（最低版本：22.5 / biz13.5 / max8.5 /
+                                     ipd5.5）
+  delete [options] [target]          删除任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete-module [options] [target]   删除任务模块（最低版本：22.5 / biz13.5 / max8.5 /
+                                     ipd5.5）
+  activate [options] [target]        激活任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  close [options] [target]           关闭任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  finish [options] [target]          完成任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  start [options] [target]           启动任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  pause [options] [target]           暂停任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  cancel [options] [target]          取消任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  restart [options] [target]         继续任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  assignto [options] [target]        指派任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  recordestimate [options] [target]  记录任务工时（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  effort [options] [target]          获取任务工时记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  editeffort [options] [target]      编辑工时记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  deleteeffort [options] [target]    删除工时记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  history [options] [target]         获取任务历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
+  comment [options] [target]         添加任务备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                     ipd5.0）
 ```
 
 <a id="action-task-list"></a>
@@ -5311,7 +6095,6 @@ Options:
   --module <value>         所属模块
   --story <value>          相关需求
   --desc <value>           任务描述 (HTML)
-  --execution <value>      目标执行 ID。目标执行须与任务同项目，且当前用户可访问原执行和目标执行。
   --parent <value>         父任务
   --uid <value>            预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
                            biz14.0 / max9.0 / ipd6.0 或更新版本。
@@ -5342,7 +6125,6 @@ Options:
 | --module | module | body | integer | 否 | — | 所属模块<br>{"format":"int32"} |
 | --story | story | body | integer | 否 | — | 相关需求<br>{"format":"int32"} |
 | --desc | desc | body | string | 否 | — | 任务描述 (HTML)<br>{} |
-| --execution | execution | body | integer | 否 | — | 目标执行 ID。目标执行须与任务同项目，且当前用户可访问原执行和目标执行。<br>{"format":"int32"} |
 | --parent | parent | body | integer | 否 | — | 父任务<br>{"format":"int32"} |
 | --uid | uid | body | string | 否 | — | 预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 / biz14.0 / max9.0 / ipd6.0 或更新版本。<br>{} |
 
@@ -5576,14 +6358,348 @@ Options:
 | --left | left | body | number | 否 | — | 预计剩余<br>{"format":"float"} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
+<a id="action-task-pause"></a>
+
+## zentao task pause
+
+```text
+Usage: zentao task pause [options] [target]
+
+暂停任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       task ID（必填）
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | task ID<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-task-cancel"></a>
+
+## zentao task cancel
+
+```text
+Usage: zentao task cancel [options] [target]
+
+取消任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       task ID（必填）
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | task ID<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-task-restart"></a>
+
+## zentao task restart
+
+```text
+Usage: zentao task restart [options] [target]
+
+继续任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       task ID（必填）
+  --real-started <value>  实际开始（必填）
+  --consumed <value>      总计消耗
+  --left <value>          预计剩余
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | task ID<br>{} |
+| --real-started | realStarted | body | string | 是 | — | 实际开始<br>{} |
+| --consumed | consumed | body | number | 否 | — | 总计消耗<br>{"format":"float"} |
+| --left | left | body | number | 否 | — | 预计剩余<br>{"format":"float"} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-task-assignto"></a>
+
+## zentao task assignto
+
+```text
+Usage: zentao task assignto [options] [target]
+
+指派任务（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       task ID（必填）
+  --execution-id <value>  执行ID（必填）
+  --assigned-to <value>   指派给（必填）
+  --left <value>          预计剩余（必填）
+  --comment <value>       备注
+  --execution <id>        executionID 或 scope/scopeID 别名
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | task ID<br>{} |
+| --execution-id | executionID | query | number | 是 | — | 执行ID<br>{} |
+| --assigned-to | assignedTo | body | string | 是 | — | 指派给<br>{} |
+| --left | left | body | number | 是 | — | 预计剩余<br>{"format":"float"} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-task-recordestimate"></a>
+
+## zentao task recordestimate
+
+```text
+Usage: zentao task recordestimate [options] [target]
+
+记录任务工时（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       任务 ID（必填）
+  --date <value>          日期，格式 YYYY-MM-DD，默认今天（必填）
+  --work <value>          工作内容
+  --consumed <value>      本次耗时（小时，累加到总计）（必填）
+  --left <value>          更新后的剩余工时（小时，覆盖之前值）（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | 任务 ID<br>{} |
+| --date | date | body | array | 是 | — | 日期，格式 YYYY-MM-DD，默认今天<br>{"items":{"type":"string"}} |
+| --work | work | body | array | 否 | — | 工作内容<br>{"items":{"type":"string"}} |
+| --consumed | consumed | body | array | 是 | — | 本次耗时（小时，累加到总计）<br>{"items":{"type":"number"}} |
+| --left | left | body | array | 是 | — | 更新后的剩余工时（小时，覆盖之前值）<br>{"items":{"type":"number"}} |
+
+<a id="action-task-effort"></a>
+
+## zentao task effort
+
+```text
+Usage: zentao task effort [options] [target]
+
+获取任务工时记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>         任务 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | 任务 ID<br>{} |
+| --task-id | taskID | query | number | 是 | — | 任务 ID<br>{} |
+
+<a id="action-task-editeffort"></a>
+
+## zentao task editeffort
+
+```text
+Usage: zentao task editeffort [options] [target]
+
+编辑工时记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 effortID；也可使用命名参数
+
+Options:
+  --effort-id <value>     工时记录 ID（必填）
+  --date <value>          日期，格式 YYYY-MM-DD
+  --work <value>          工作内容
+  --consumed <value>      本次耗时（小时，累加到总计）（必填）
+  --left <value>          更新后的剩余工时（小时，覆盖之前值）（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --effort-id | effortID | path | integer | 是 | — | 工时记录 ID<br>{} |
+| --effort-id | effortID | query | number | 是 | — | 工时记录 ID<br>{} |
+| --date | date | body | string | 否 | — | 日期，格式 YYYY-MM-DD<br>{} |
+| --work | work | body | string | 否 | — | 工作内容<br>{} |
+| --consumed | consumed | body | number | 是 | — | 本次耗时（小时，累加到总计）<br>{"format":"float"} |
+| --left | left | body | number | 是 | — | 更新后的剩余工时（小时，覆盖之前值）<br>{"format":"float"} |
+
+<a id="action-task-deleteeffort"></a>
+
+## zentao task deleteeffort
+
+```text
+Usage: zentao task deleteeffort [options] [target]
+
+删除工时记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target               单个 effortID；也可使用命名参数
+
+Options:
+  --effort-id <value>  工时记录 ID（必填）
+  --ids <ids>          批量目标 ID，逗号分隔并去重
+  --batch-fail-fast    失败后跳过剩余目标
+  --yes                确认删除
+  -h, --help           显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --effort-id | effortID | path | integer | 是 | — | 工时记录 ID<br>{} |
+| --effort-id | effortID | query | number | 是 | — | 工时记录 ID<br>{} |
+
+<a id="action-task-history"></a>
+
+## zentao task history
+
+```text
+Usage: zentao task history [options] [target]
+
+获取任务历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>         任务 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | 任务 ID<br>{} |
+
+<a id="action-task-comment"></a>
+
+## zentao task comment
+
+```text
+Usage: zentao task comment [options] [target]
+
+添加任务备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 taskID；也可使用命名参数
+
+Options:
+  --task-id <value>       任务 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --task-id | taskID | path | integer | 是 | — | 任务 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-issue"></a>
 
 ## 问题 · issue
 
 ```text
-Usage: zentao issue [options] [command]
+Usage: zentao issue [options] [command] [target]
 
 问题
+
+Arguments:
+  target                               对象 ID 简写，等价于 zentao issue get <target>
 
 Options:
   -h, --help                           显示命令帮助
@@ -5824,9 +6940,12 @@ Options:
 ## 风险 · risk
 
 ```text
-Usage: zentao risk [options] [command]
+Usage: zentao risk [options] [command] [target]
 
 风险
+
+Arguments:
+  target                              对象 ID 简写，等价于 zentao risk get <target>
 
 Options:
   -h, --help                          显示命令帮助
@@ -6146,9 +7265,12 @@ Options:
 ## 会议 · meeting
 
 ```text
-Usage: zentao meeting [options] [command]
+Usage: zentao meeting [options] [command] [target]
 
 会议
+
+Arguments:
+  target                                 对象 ID 简写，等价于 zentao meeting get <target>
 
 Options:
   -h, --help                             显示命令帮助
@@ -6495,9 +7617,12 @@ Options:
 ## 反馈 · feedback
 
 ```text
-Usage: zentao feedback [options] [command]
+Usage: zentao feedback [options] [command] [target]
 
 反馈
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao feedback get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -6519,6 +7644,11 @@ Commands:
   delete [options] [target]         删除反馈（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   activate [options] [target]       激活反馈（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]          关闭反馈（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  assignto [options] [target]       指派反馈（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]        获取反馈历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
+  comment [options] [target]        添加反馈备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
 ```
 
 <a id="action-feedback-list"></a>
@@ -6989,14 +8119,112 @@ Options:
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 | --confirm-close | confirmClose | body | string | 否 | — | 存在未关闭转化对象时是否强制关闭<br>{} |
 
+<a id="action-feedback-assignto"></a>
+
+## zentao feedback assignto
+
+```text
+Usage: zentao feedback assignto [options] [target]
+
+指派反馈（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 feedbackID；也可使用命名参数
+
+Options:
+  --feedback-id <value>   feedback ID（必填）
+  --assigned-to <value>   指派给（必填）
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --feedback-id | feedbackID | path | integer | 是 | — | feedback ID<br>{} |
+| --assigned-to | assignedTo | body | string | 是 | — | 指派给<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-feedback-history"></a>
+
+## zentao feedback history
+
+```text
+Usage: zentao feedback history [options] [target]
+
+获取反馈历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 feedbackID；也可使用命名参数
+
+Options:
+  --feedback-id <value>     反馈 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --feedback-id | feedbackID | path | integer | 是 | — | 反馈 ID<br>{} |
+
+<a id="action-feedback-comment"></a>
+
+## zentao feedback comment
+
+```text
+Usage: zentao feedback comment [options] [target]
+
+添加反馈备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 feedbackID；也可使用命名参数
+
+Options:
+  --feedback-id <value>   反馈 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --feedback-id | feedbackID | path | integer | 是 | — | 反馈 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-ticket"></a>
 
 ## 工单 · ticket
 
 ```text
-Usage: zentao ticket [options] [command]
+Usage: zentao ticket [options] [command] [target]
 
 工单
+
+Arguments:
+  target                           对象 ID 简写，等价于 zentao ticket get <target>
 
 Options:
   -h, --help                       显示命令帮助
@@ -7013,6 +8241,10 @@ Commands:
   delete [options] [target]        删除工单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   activate [options] [target]      激活工单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]         关闭工单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  assignto [options] [target]      指派工单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]       获取工单历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                   ipd5.0）
+  comment [options] [target]       添加工单备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-ticket-list"></a>
@@ -7363,14 +8595,112 @@ Options:
 | --closed-reason | closedReason | body | string | 是 | — | 关闭原因(commented 已处理 \| repeat 重复 \| refuse 不予处理)<br>{} |
 | --comment | comment | body | string | 是 | — | 备注<br>{} |
 
+<a id="action-ticket-assignto"></a>
+
+## zentao ticket assignto
+
+```text
+Usage: zentao ticket assignto [options] [target]
+
+指派工单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 ticketID；也可使用命名参数
+
+Options:
+  --ticket-id <value>     ticket ID（必填）
+  --assigned-to <value>   指派给（必填）
+  --comment <value>       备注
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --ticket-id | ticketID | path | integer | 是 | — | ticket ID<br>{} |
+| --assigned-to | assignedTo | body | string | 是 | — | 指派给<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
+
+<a id="action-ticket-history"></a>
+
+## zentao ticket history
+
+```text
+Usage: zentao ticket history [options] [target]
+
+获取工单历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 ticketID；也可使用命名参数
+
+Options:
+  --ticket-id <value>       工单 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --ticket-id | ticketID | path | integer | 是 | — | 工单 ID<br>{} |
+
+<a id="action-ticket-comment"></a>
+
+## zentao ticket comment
+
+```text
+Usage: zentao ticket comment [options] [target]
+
+添加工单备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 ticketID；也可使用命名参数
+
+Options:
+  --ticket-id <value>     工单 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --ticket-id | ticketID | path | integer | 是 | — | 工单 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-system"></a>
 
 ## 应用 · system
 
 ```text
-Usage: zentao system [options] [command]
+Usage: zentao system [options] [command] [target]
 
 应用
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao system get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -7494,20 +8824,26 @@ Options:
 ## 版本 · build
 
 ```text
-Usage: zentao build [options] [command]
+Usage: zentao build [options] [command] [target]
 
 版本
 
+Arguments:
+  target                      对象 ID 简写，等价于 zentao build get <target>
+
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help                  显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  list [options]             获取版本列表，支持获取项目/执行下的版本（最低版本：22.0 / biz13.0 / max8.0 /
-                             ipd5.0）
-  create [options]           创建版本/构建（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]  修改版本（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]  删除版本（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                       返回对象字段定义（离线）
+  list [options]              获取版本列表，支持获取项目/执行下的版本（最低版本：22.0 / biz13.0 / max8.0
+                              / ipd5.0）
+  create [options]            创建版本/构建（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]   修改版本（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]   删除版本（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]      获取版本详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]  获取版本历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]  添加版本备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-build-list"></a>
@@ -7640,6 +8976,8 @@ Options:
 
 能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
+未提供的请求体字段可由匹配的详情操作自动补全。
+
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | --build-id | buildID | path | integer | 是 | — | 版本ID<br>{} |
@@ -7682,29 +9020,123 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --build-id | buildID | path | integer | 是 | — | 版本ID<br>{} |
 
+<a id="action-build-get"></a>
+
+## zentao build get
+
+```text
+Usage: zentao build get [options] [target]
+
+获取版本详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target              单个 buildID；也可使用命名参数
+
+Options:
+  --build-id <value>  build ID（必填）
+  --ids <ids>         批量目标 ID，逗号分隔并去重
+  --batch-fail-fast   失败后跳过剩余目标
+  --fields <fields>   返回字段，逗号分隔
+  --html-to-markdown  显式将富文本字段转换为 Markdown
+  -h, --help          显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --build-id | buildID | path | integer | 是 | — | build ID<br>{} |
+
+<a id="action-build-history"></a>
+
+## zentao build history
+
+```text
+Usage: zentao build history [options] [target]
+
+获取版本历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 buildID；也可使用命名参数
+
+Options:
+  --build-id <value>        版本 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --build-id | buildID | path | integer | 是 | — | 版本 ID<br>{} |
+
+<a id="action-build-comment"></a>
+
+## zentao build comment
+
+```text
+Usage: zentao build comment [options] [target]
+
+添加版本备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 buildID；也可使用命名参数
+
+Options:
+  --build-id <value>      版本 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --build-id | buildID | path | integer | 是 | — | 版本 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-testtask"></a>
 
 ## 测试单 · testtask
 
 ```text
-Usage: zentao testtask [options] [command]
+Usage: zentao testtask [options] [command] [target]
 
 测试单
 
+Arguments:
+  target                      对象 ID 简写，等价于 zentao testtask get <target>
+
 Options:
-  -h, --help                       显示命令帮助
+  -h, --help                  显示命令帮助
 
 Commands:
-  props                            返回对象字段定义（离线）
-  list [options]                   获取测试单列表，支持获取产品/项目/执行下的测试单（最低版本：22.0 / biz13.0
-                                   / max8.0 / ipd5.0）
-  create [options]                 创建测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]        修改测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]        删除测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  link-case [options] [target]     测试单关联用例（最低版本：22.2 / biz13.2 / max8.2 /
-                                   ipd5.2）
-  batch-assign [options] [target]  指派测试单用例执行人（最低版本：22.2 / biz13.2 / max8.2 /
-                                   ipd5.2）
+  props                       返回对象字段定义（离线）
+  list [options]              获取测试单列表，支持获取产品/项目/执行下的测试单（最低版本：22.0 / biz13.0 /
+                              max8.0 / ipd5.0）
+  create [options]            创建测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]   修改测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]   删除测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]      获取测试单详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]  获取测试单历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]  添加测试单备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-testtask-list"></a>
@@ -7836,6 +9268,8 @@ Options:
 
 能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
+未提供的请求体字段可由匹配的详情操作自动补全。
+
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | --testtask-id | testtaskID | path | integer | 是 | — | 测试单ID<br>{} |
@@ -7878,93 +9312,123 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --testtask-id | testtaskID | path | integer | 是 | — | 测试单ID<br>{} |
 
-<a id="action-testtask-link-case"></a>
+<a id="action-testtask-get"></a>
 
-## zentao testtask link-case
+## zentao testtask get
 
 ```text
-Usage: zentao testtask link-case [options] [target]
+Usage: zentao testtask get [options] [target]
 
-测试单关联用例（最低版本：22.2 / biz13.2 / max8.2 / ipd5.2）
+获取测试单详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                 单个 testtaskID；也可使用命名参数
+
+Options:
+  --testtask-id <value>  testtask ID（必填）
+  --ids <ids>            批量目标 ID，逗号分隔并去重
+  --batch-fail-fast      失败后跳过剩余目标
+  --fields <fields>      返回字段，逗号分隔
+  --html-to-markdown     显式将富文本字段转换为 Markdown
+  -h, --help             显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --testtask-id | testtaskID | path | integer | 是 | — | testtask ID<br>{} |
+
+<a id="action-testtask-history"></a>
+
+## zentao testtask history
+
+```text
+Usage: zentao testtask history [options] [target]
+
+获取测试单历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 testtaskID；也可使用命名参数
+
+Options:
+  --testtask-id <value>     测试单 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --testtask-id | testtaskID | path | integer | 是 | — | 测试单 ID<br>{} |
+
+<a id="action-testtask-comment"></a>
+
+## zentao testtask comment
+
+```text
+Usage: zentao testtask comment [options] [target]
+
+添加测试单备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Arguments:
   target                  单个 testtaskID；也可使用命名参数
 
 Options:
   --testtask-id <value>   测试单 ID（必填）
-  --case <value>          待关联的用例 ID 数组（必填）
-  --data-version <value>  对应的用例版本号，长度和顺序须与 case 一致（必填）
+  --comment <value>       备注内容（必填）
   --data <json|@file|@->  JSON 对象、文件或显式标准输入
   --ids <ids>             批量目标 ID，逗号分隔并去重
   --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
   -h, --help              显示命令帮助
 ```
 
-最低版本：22.2 / biz13.2 / max8.2 / ipd5.2。
-
-按顺序配对用例 ID 和版本号。仅提交尚未关联的用例，重复关联会重建执行记录并重置指派人。
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
 
 能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | --testtask-id | testtaskID | path | integer | 是 | — | 测试单 ID<br>{} |
-| --case | case | body | array | 是 | — | 待关联的用例 ID 数组<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
-| --data-version | version | body | array | 是 | — | 对应的用例版本号，长度和顺序须与 case 一致<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
-
-<a id="action-testtask-batch-assign"></a>
-
-## zentao testtask batch-assign
-
-```text
-Usage: zentao testtask batch-assign [options] [target]
-
-指派测试单用例执行人（最低版本：22.2 / biz13.2 / max8.2 / ipd5.2）
-
-Arguments:
-  target                  单个 testtaskID；也可使用命名参数
-
-Options:
-  --testtask-id <value>   测试单 ID（必填）
-  --case-id-list <value>  本测试单已关联的用例 ID 数组（必填）
-  --assigned-to <value>   执行人账号（必填）
-  --data <json|@file|@->  JSON 对象、文件或显式标准输入
-  --ids <ids>             批量目标 ID，逗号分隔并去重
-  --batch-fail-fast       失败后跳过剩余目标
-  -h, --help              显示命令帮助
-```
-
-最低版本：22.2 / biz13.2 / max8.2 / ipd5.2。
-
-把本测试单中已关联的用例指派给指定账号，同一用例可以在不同测试单中分别指派。
-
-能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
-
-| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
-| --- | --- | --- | --- | --- | --- | --- |
-| --testtask-id | testtaskID | path | integer | 是 | — | 测试单 ID<br>{} |
-| --case-id-list | caseIdList | body | array | 是 | — | 本测试单已关联的用例 ID 数组<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
-| --assigned-to | assignedTo | body | string | 是 | — | 执行人账号<br>{"minLength":1} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
 
 <a id="module-release"></a>
 
 ## 发布 · release
 
 ```text
-Usage: zentao release [options] [command]
+Usage: zentao release [options] [command] [target]
 
 发布
 
+Arguments:
+  target                      对象 ID 简写，等价于 zentao release get <target>
+
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help                  显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  list [options] [target]    获取发布列表，支持获取产品下的发布（最低版本：22.0 / biz13.0 / max8.0 /
-                             ipd5.0）
-  create [options]           创建发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]  修改发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]  删除发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                       返回对象字段定义（离线）
+  list [options] [target]     获取发布列表，支持获取产品下的发布（最低版本：22.0 / biz13.0 / max8.0 /
+                              ipd5.0）
+  create [options]            创建发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]   修改发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]   删除发布（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]      获取发布详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  history [options] [target]  获取发布历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  comment [options] [target]  添加发布备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 ```
 
 <a id="action-release-list"></a>
@@ -8093,6 +9557,8 @@ Options:
 
 能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
+未提供的请求体字段可由匹配的详情操作自动补全。
+
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | --release-id | releaseID | path | integer | 是 | — | 发布ID<br>{} |
@@ -8132,26 +9598,123 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --release-id | releaseID | path | integer | 是 | — | 发布ID<br>{} |
 
+<a id="action-release-get"></a>
+
+## zentao release get
+
+```text
+Usage: zentao release get [options] [target]
+
+获取发布详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                单个 releaseID；也可使用命名参数
+
+Options:
+  --release-id <value>  release ID（必填）
+  --ids <ids>           批量目标 ID，逗号分隔并去重
+  --batch-fail-fast     失败后跳过剩余目标
+  --fields <fields>     返回字段，逗号分隔
+  --html-to-markdown    显式将富文本字段转换为 Markdown
+  -h, --help            显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --release-id | releaseID | path | integer | 是 | — | release ID<br>{} |
+
+<a id="action-release-history"></a>
+
+## zentao release history
+
+```text
+Usage: zentao release history [options] [target]
+
+获取发布历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                    单个 releaseID；也可使用命名参数
+
+Options:
+  --release-id <value>      发布 ID（必填）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --release-id | releaseID | path | integer | 是 | — | 发布 ID<br>{} |
+
+<a id="action-release-comment"></a>
+
+## zentao release comment
+
+```text
+Usage: zentao release comment [options] [target]
+
+添加发布备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 releaseID；也可使用命名参数
+
+Options:
+  --release-id <value>    发布 ID（必填）
+  --comment <value>       备注内容（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  --image <path>          随备注上传并内嵌到正文的图片路径（可多次）
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --release-id | releaseID | path | integer | 是 | — | 发布 ID<br>{} |
+| --comment | comment | body | string | 是 | — | 备注内容<br>{} |
+
 <a id="module-file"></a>
 
 ## 附件 · file
 
 ```text
-Usage: zentao file [options] [command]
+Usage: zentao file [options] [command] [target]
 
 附件
 
+Arguments:
+  target                       对象 ID 简写，等价于 zentao file get <target>
+
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help                   显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  create [options]           上传附件，使用【表单formdata】方式提交，不支持json（最低版本：22.0 / biz13.0
-                             / max8.0 / ipd5.0）
-  update [options] [target]  编辑附件，修改附件的名称（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
-  delete [options] [target]  删除附件（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  get [options] [target]     获取附件信息（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
-  read [options] [target]    读取附件内容（最低版本：23.0 / biz14.0 / max9.0 / ipd6.0）
+  props                        返回对象字段定义（离线）
+  download [options] <fileID>  下载附件到本地文件（原始字节流，支持 Content-Disposition 命名）
+  create [options]             上传附件，使用【表单formdata】方式提交，不支持json（最低版本：22.0 /
+                               biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]    编辑附件，修改附件的名称（最低版本：22.5 / biz13.5 / max8.5 /
+                               ipd5.5）
+  delete [options] [target]    删除附件（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  get [options] [target]       获取附件信息（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
+  read [options] [target]      读取附件内容（最低版本：23.0 / biz14.0 / max9.0 / ipd6.0）
 ```
 
 <a id="action-file-create"></a>
@@ -8313,9 +9876,12 @@ Options:
 ## 工作流 · workflow
 
 ```text
-Usage: zentao workflow [options] [command]
+Usage: zentao workflow [options] [command] [target]
 
 工作流
+
+Arguments:
+  target                                      对象 ID 简写，等价于 zentao workflow get <target>
 
 Options:
   -h, --help                                  显示命令帮助
@@ -10147,9 +11713,12 @@ Options:
 ## 文档 · doc
 
 ```text
-Usage: zentao doc [options] [command]
+Usage: zentao doc [options] [command] [target]
 
 文档
+
+Arguments:
+  target                                    对象 ID 简写，等价于 zentao doc get <target>
 
 Options:
   -h, --help                                显示命令帮助
@@ -11588,9 +13157,12 @@ Options:
 ## 待办 · todo
 
 ```text
-Usage: zentao todo [options] [command]
+Usage: zentao todo [options] [command] [target]
 
 待办
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao todo get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -11760,9 +13332,12 @@ Options:
 ## 地盘 · my
 
 ```text
-Usage: zentao my [options] [command]
+Usage: zentao my [options] [command] [target]
 
 地盘
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao my get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -13431,9 +15006,12 @@ Options:
 ## 过程裁剪 · process
 
 ```text
-Usage: zentao process [options] [command]
+Usage: zentao process [options] [command] [target]
 
 过程裁剪
+
+Arguments:
+  target                            对象 ID 简写，等价于 zentao process get <target>
 
 Options:
   -h, --help                        显示命令帮助
@@ -13554,9 +15132,12 @@ Options:
 ## 质量保证计划 · auditplan
 
 ```text
-Usage: zentao auditplan [options] [command]
+Usage: zentao auditplan [options] [command] [target]
 
 质量保证计划
+
+Arguments:
+  target                           对象 ID 简写，等价于 zentao auditplan get <target>
 
 Options:
   -h, --help                       显示命令帮助
@@ -13853,9 +15434,12 @@ Options:
 ## 不符合项 · nc
 
 ```text
-Usage: zentao nc [options] [command]
+Usage: zentao nc [options] [command] [target]
 
 不符合项
+
+Arguments:
+  target                               对象 ID 简写，等价于 zentao nc get <target>
 
 Options:
   -h, --help                           显示命令帮助
@@ -14110,9 +15694,12 @@ Options:
 ## 机会 · opportunity
 
 ```text
-Usage: zentao opportunity [options] [command]
+Usage: zentao opportunity [options] [command] [target]
 
 机会
+
+Arguments:
+  target                           对象 ID 简写，等价于 zentao opportunity get <target>
 
 Options:
   -h, --help                       显示命令帮助
@@ -14394,9 +15981,12 @@ Options:
 ## 交付物 · deliverable
 
 ```text
-Usage: zentao deliverable [options] [command]
+Usage: zentao deliverable [options] [command] [target]
 
 交付物
+
+Arguments:
+  target                      对象 ID 简写，等价于 zentao deliverable get <target>
 
 Options:
   -h, --help                  显示命令帮助
@@ -14585,9 +16175,12 @@ Options:
 ## 基线 · baseline
 
 ```text
-Usage: zentao baseline [options] [command]
+Usage: zentao baseline [options] [command] [target]
 
 基线
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao baseline get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -14659,7 +16252,7 @@ Arguments:
 Options:
   --project-id <value>    项目ID（必填）
   --title <value>         基线名称。（必填）
-  --data-version <value>  基线版本。（必填）
+  --version <value>       基线版本。（必填）
   --category <value>      纳入基线的交付物 ID 列表。（必填）
   --type <value>          基线类型。
   --status <value>        基线状态。
@@ -14676,7 +16269,7 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --project-id | projectID | path | integer | 是 | — | 项目ID<br>{} |
 | --title | title | body | string | 是 | — | 基线名称。<br>{} |
-| --data-version | version | body | string | 是 | — | 基线版本。<br>{} |
+| --version | version | body | string | 是 | — | 基线版本。<br>{} |
 | --category | category | body | array | 是 | — | 纳入基线的交付物 ID 列表。<br>{"items":{"type":"string"}} |
 | --type | type | body | string | 否 | — | 基线类型。<br>{} |
 | --status | status | body | string | 否 | — | 基线状态。<br>{} |
@@ -14725,7 +16318,7 @@ Arguments:
 Options:
   --baseline-id <value>   baselineID（必填）
   --title <value>         基线名称。（必填）
-  --data-version <value>  基线版本。（必填）
+  --version <value>       基线版本。（必填）
   --category <value>      纳入基线的交付物 ID 列表。（必填）
   --comment <value>       编辑备注。
   --data <json|@file|@->  JSON 对象、文件或显式标准输入
@@ -14744,7 +16337,7 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --baseline-id | baselineID | path | integer | 是 | — | baselineID<br>{} |
 | --title | title | body | string | 是 | — | 基线名称。<br>{} |
-| --data-version | version | body | string | 是 | — | 基线版本。<br>{} |
+| --version | version | body | string | 是 | — | 基线版本。<br>{} |
 | --category | category | body | array | 是 | — | 纳入基线的交付物 ID 列表。<br>{"items":{"type":"string"}} |
 | --comment | comment | body | string | 否 | — | 编辑备注。<br>{} |
 
@@ -14781,9 +16374,12 @@ Options:
 ## 项目变更 · change
 
 ```text
-Usage: zentao change [options] [command]
+Usage: zentao change [options] [command] [target]
 
 项目变更
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao change get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -14983,9 +16579,12 @@ Options:
 ## 对象关联 · relation
 
 ```text
-Usage: zentao relation [options] [command]
+Usage: zentao relation [options] [command] [target]
 
 对象关联
+
+Arguments:
+  target                         对象 ID 简写，等价于 zentao relation get <target>
 
 Options:
   -h, --help                     显示命令帮助
@@ -15146,20 +16745,22 @@ Options:
 
 <a id="module-workflowgroup"></a>
 
-## 流程模板 · workflowgroup
+## 项目流程 · workflowgroup
 
 ```text
-Usage: zentao workflowgroup [options] [command]
+Usage: zentao workflowgroup [options] [command] [target]
 
-流程模板
+项目流程
+
+Arguments:
+  target          对象 ID 简写，等价于 zentao workflowgroup get <target>
 
 Options:
-  -h, --help                 显示命令帮助
+  -h, --help      显示命令帮助
 
 Commands:
-  props                      返回对象字段定义（离线）
-  list [options]             获取项目流程列表（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
-  product-options [options]  获取创建产品可选的流程（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
+  props           返回对象字段定义（离线）
+  list [options]  获取项目流程列表（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
 ```
 
 <a id="action-workflowgroup-list"></a>
@@ -15198,43 +16799,17 @@ Options:
 | --page-size | recPerPage | query | number | 否 | — | 每页数量。<br>{} |
 | --page | pageID | query | number | 否 | — | 页码。<br>{} |
 
-<a id="action-workflowgroup-product-options"></a>
-
-## zentao workflowgroup product-options
-
-```text
-Usage: zentao workflowgroup product-options [options]
-
-获取创建产品可选的流程（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
-
-Options:
-  --fields <fields>         返回字段，逗号分隔
-  --html-to-markdown        显式将富文本字段转换为 Markdown
-  --max-items <number>      整次命令最多返回条数
-  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
-  --search <keywords>       当前获取范围内搜索
-  --search-fields <fields>  本地搜索字段
-  --sort <expr>             当前获取范围内排序，如 id:asc
-  -h, --help                显示命令帮助
-```
-
-最低版本：22.7 / biz13.7 / max8.7 / ipd5.7。
-
-返回已启用且非专属的产品流程，每项包含 id 和 name。将选中项的整数 id 传给 product/create 的 workflowGroup。
-
-能力：只读；批量：不支持；分页：不支持；本地文件：否。
-
-| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
-| --- | --- | --- | --- | --- | --- | --- |
-
 <a id="module-resourcecalendar"></a>
 
 ## 人力资源日历 · resourcecalendar
 
 ```text
-Usage: zentao resourcecalendar [options] [command]
+Usage: zentao resourcecalendar [options] [command] [target]
 
 人力资源日历
+
+Arguments:
+  target         对象 ID 简写，等价于 zentao resourcecalendar get <target>
 
 Options:
   -h, --help     显示命令帮助
@@ -15282,9 +16857,12 @@ Options:
 ## 项目周报 · weekly
 
 ```text
-Usage: zentao weekly [options] [command]
+Usage: zentao weekly [options] [command] [target]
 
 项目周报
+
+Arguments:
+  target                     对象 ID 简写，等价于 zentao weekly get <target>
 
 Options:
   -h, --help                 显示命令帮助
@@ -15484,9 +17062,12 @@ Options:
 ## 数据库 · db
 
 ```text
-Usage: zentao db [options] [command]
+Usage: zentao db [options] [command] [target]
 
 数据库
+
+Arguments:
+  target                    对象 ID 简写，等价于 zentao db get <target>
 
 Options:
   -h, --help                显示命令帮助
@@ -15601,9 +17182,12 @@ meta 返回表信息、主键和列定义；sql 返回包含表信息、dialect 
 ## 知识库 · knowledgelib
 
 ```text
-Usage: zentao knowledgelib [options] [command]
+Usage: zentao knowledgelib [options] [command] [target]
 
 知识库
+
+Arguments:
+  target          对象 ID 简写，等价于 zentao knowledgelib get <target>
 
 Options:
   -h, --help      显示命令帮助
@@ -15654,9 +17238,12 @@ Options:
 ## 知识 · knowledge
 
 ```text
-Usage: zentao knowledge [options] [command]
+Usage: zentao knowledge [options] [command] [target]
 
 知识
+
+Arguments:
+  target                       对象 ID 简写，等价于 zentao knowledge get <target>
 
 Options:
   -h, --help                   显示命令帮助
@@ -15841,9 +17428,12 @@ Options:
 ## 系统设置 · setting
 
 ```text
-Usage: zentao setting [options] [command]
+Usage: zentao setting [options] [command] [target]
 
 系统设置
+
+Arguments:
+  target                对象 ID 简写，等价于 zentao setting get <target>
 
 Options:
   -h, --help            显示命令帮助
@@ -15882,9 +17472,12 @@ dailyWorkHours 是每日可用工时，单位为小时。effortUnit 是工时展
 ## 代码库空间 · space
 
 ```text
-Usage: zentao space [options] [command]
+Usage: zentao space [options] [command] [target]
 
 代码库空间
+
+Arguments:
+  target          对象 ID 简写，等价于 zentao space get <target>
 
 Options:
   -h, --help      显示命令帮助
@@ -15933,9 +17526,12 @@ Options:
 ## 代码库 · repo
 
 ```text
-Usage: zentao repo [options] [command]
+Usage: zentao repo [options] [command] [target]
 
 代码库
+
+Arguments:
+  target                   对象 ID 简写，等价于 zentao repo get <target>
 
 Options:
   -h, --help               显示命令帮助
