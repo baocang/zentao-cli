@@ -11,7 +11,7 @@ import schema from '../connectors/workbuddy/token-schema.json';
 import emptyConfig from '../connectors/workbuddy/empty-config.json';
 import pkg from '../package.json';
 
-const npxArgs = ['--yes', '--ignore-scripts', `zentao-cli@${pkg.version}`];
+const npxArgs = ['--yes', '--ignore-scripts', `${pkg.name}@${pkg.version}`];
 
 export function verifyWorkbuddyConfiguration(configuration = mcp): void {
     assert.equal(meta.type, 'mcp');

@@ -1,6 +1,6 @@
 # 禅道MCP 连接器（WorkBuddy）
 
-接入方式为 **stdio MCP + 原生凭证表单**，连接器版本 `0.5.1`，最低 WorkBuddy 版本 `5.0.0`。WorkBuddy 通过托管的 Node.js 22 运行 `npx --yes --ignore-scripts zentao-cli@0.5.3`，并向 CLI 传入全局参数 `--prefer-password`。
+接入方式为 **stdio MCP + 原生凭证表单**，连接器版本 `0.5.1`，最低 WorkBuddy 版本 `5.0.0`。WorkBuddy 通过托管的 Node.js 22 运行 `npx --yes --ignore-scripts @baocang/zentao-cli@0.5.3`，并向 CLI 传入全局参数 `--prefer-password`。
 
 规范依据：[WorkBuddy 连接器文档](https://open.workbuddy.cn/docs/connector)。
 

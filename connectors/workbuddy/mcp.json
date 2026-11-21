@@ -6,7 +6,8 @@
       "args": [
         "--yes",
         "--ignore-scripts",
-        "zentao-cli@0.5.3",
+        "@baocang/zentao-cli@0.5.3",
+        "--prefer-password",
         "--prefer-password",
         "--config",
         "${PLUGIN_ROOT}/empty-config.json",
@@ -25,7 +26,9 @@
         "ZENTAO_PASSWORD": "${ZENTAO_PASSWORD}",
         "ZENTAO_TOKEN": "${ZENTAO_TOKEN}"
       },
-      "disabledTools": ["zentao_switch_profile"],
+      "disabledTools": [
+        "zentao_switch_profile"
+      ],
       "timeout": 30000
     }
   }
