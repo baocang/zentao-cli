@@ -55,6 +55,8 @@ function sseResult(text: string): any {
 
 function rawRequest(url: URL, rawHeaders: string[], body: string | string[] = '{}'): Promise<{ status: number; body: string }> {
     return new Promise((resolve, reject) => {
+        // Bun's node:http shim drops the implicit Host when given array headers;
+        // upstream sends it first so test-supplied headers cannot duplicate it.
         const req = request(url, { method: 'POST', headers: ['Host', url.host, ...rawHeaders] }, res => {
             let text = '';
             res.setEncoding('utf8');
