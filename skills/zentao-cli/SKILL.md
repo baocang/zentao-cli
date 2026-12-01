@@ -61,7 +61,7 @@ zentao doc my-docs --space-id 1 --lib-id 2
 
 业务字段同时支持空格与等号赋值。简单数组重复选项，复杂数组使用 JSON；所有未知字段、冲突输入和非法值会在认证前报错。多个路径参数分别提供，位置参数只代表帮助中声明的第一个目标。
 
-读取需求（story/epic/requirement）、任务、Bug 等对象时，在同一个操作里把正文和讨论一次取全，不要只读字段就作答：详情响应已内嵌顶层 `actions` 数组（bug/story/task/testcase/testtask/feedback/build/release/productplan），即该对象的全部操作历史与备注；详情不含历史的模块（product/project/execution/program/epic/requirement/ticket）紧接着执行 `zentao <module> history <id>` 补齐。需要写备注或查看某条记录的来龙去脉时，先读全历史再回复。裸 ID 简写 `zentao <module> <id>` 等价于 `get`。
+读取需求（story/epic/requirement）、任务、Bug 等对象时，在同一个操作里把正文和讨论一次取全，不要只读字段就作答：详情响应已内嵌顶层 `actions` 数组（bug/story/task/testcase/testtask/feedback/build/release/productplan），即该对象的全部操作历史与备注；详情不含历史的模块（product/project/execution/program/epic/requirement/ticket）紧接着补一条 `zentao product history <id>` 这样的历史查询。需要写备注或查看某条记录的来龙去脉时，先读全历史再回复。裸 ID 简写如 `zentao bug <id>` 等价于 `get`。
 
 ## 通过链接读取或下载附件
 

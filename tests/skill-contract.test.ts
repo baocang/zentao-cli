@@ -26,7 +26,13 @@ async function checkCommand(line: string, source: string) {
     const stop = new Error('parsed');
     const program = createProgram().configureOutput({ writeOut: () => {}, writeErr: () => {} });
     program.hook('preAction', (_root, action) => {
-        if (action.commands.length && getModule(action.name())) throw new Error('Missing resource action');
+        // A resource invoked without an action is only valid as this fork's
+        // bare-ID shorthand (zentao bug 1 → bug get 1); anything else misses
+        // the action word.
+        if (action.commands.length && getModule(action.name())
+            && !(action.args.length === 1 && /^\d+$/.test(String(action.args[0])))) {
+            throw new Error('Missing resource action');
+        }
         throw stop;
     });
     let error: unknown;
