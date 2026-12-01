@@ -1,9 +1,10 @@
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
+import { fileURLToPath } from 'node:url';
 import { extendModuleAction, type ModuleAction, type ModuleActionRequest } from 'zentao-api';
 import { ZentaoError } from '../errors.js';
 import { isLocalImageSource, localImageSource } from '../utils/image-source.js';
 import { htmlInputFields } from './contract.js';
-import { LOCAL_FILE_UPLOAD_UNAVAILABLE, localUploadsBlocked } from './file-policy.js';
+import { LOCAL_FILE_UPLOAD_UNAVAILABLE, ensureUploadPathWithinRoot, localUploadRootPolicy, localUploadsBlocked } from './file-policy.js';
 
 interface Range { startOffset: number; endOffset: number }
 interface ImageRef {
@@ -41,7 +42,14 @@ function fileImages(html: string): ImageRef[] {
 /** Let the SDK process just these tags, then splice its results into the original HTML. */
 async function projectField(html: string, images: ImageRef[], paths: Map<string, string>) {
     for (const image of images) {
-        if (isLocalImageSource(image.src)) image.local = await localImageSource(image.src, paths);
+        if (!isLocalImageSource(image.src)) continue;
+        image.local = await localImageSource(image.src, paths);
+        // Remote policy: without a root every local image upload is blocked; with
+        // one, each resolved path must stay inside it (rich-text file:// sources
+        // bypass the multipart `file` param check, so enforce here).
+        if (localUploadsBlocked()) throw new ZentaoError('E2009', { option: 'file', reason: LOCAL_FILE_UPLOAD_UNAVAILABLE });
+        const root = localUploadRootPolicy();
+        if (root && image.local.url.startsWith('file:')) ensureUploadPathWithinRoot(fileURLToPath(image.local.url), root);
     }
     const workingHtml = images.map(({ src, alt, local }) => {
         // SDK 0.9 uses alt as the multipart filename. Omit it for local files so

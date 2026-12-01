@@ -20,6 +20,13 @@ export function assertAuthenticatedPayload(value: unknown): void {
     }
 }
 
+/** Binary payloads (ArrayBuffer/Blob) bypass the string check; scan a decoded prefix. */
+export async function assertAuthenticatedBinaryPayload(value: ArrayBuffer | Blob): Promise<void> {
+    const buffer = value instanceof Blob ? await value.slice(0, RAW_RESPONSE_SCAN_LIMIT).arrayBuffer() : value.slice(0, RAW_RESPONSE_SCAN_LIMIT);
+    const decoded = new TextDecoder().decode(new Uint8Array(buffer));
+    assertAuthenticatedPayload(decoded);
+}
+
 /** Validate raw Response results without consuming a legitimate attachment body. */
 export async function assertAuthenticatedResponse(response: Response): Promise<void> {
     const disposition = response.headers.get('Content-Disposition') ?? '';
@@ -55,6 +62,8 @@ export async function assertAuthenticatedResponse(response: Response): Promise<v
         }
         throw error;
     } finally {
-        await reader.cancel().catch(() => undefined);
+        // Do not await the clone's cancellation: a stalled server could hold the
+        // caller past its request timeout while we wait for the clone to settle.
+        void reader.cancel().catch(() => undefined);
     }
 }

@@ -1,7 +1,7 @@
 import { ZentaoClient, type ActionAssistant, type ClientRequestOptions } from 'zentao-api';
 import { resolveAssistant } from './assistant.js';
 import { mapSdkError, ZentaoError } from '../errors.js';
-import { assertAuthenticatedPayload, assertAuthenticatedResponse } from '../auth/response.js';
+import { assertAuthenticatedBinaryPayload, assertAuthenticatedPayload, assertAuthenticatedResponse } from '../auth/response.js';
 import type { ServerConfig } from '../types/index.js';
 
 export { ZentaoClient };
@@ -16,6 +16,10 @@ class ValidatingZentaoClient extends ZentaoClient {
         const payload = await super.request<T>(path, options);
         if (payload instanceof Response) {
             await assertAuthenticatedResponse(payload);
+        } else if (payload instanceof ArrayBuffer || payload instanceof Blob) {
+            // Binary reads bypass the string scan; a login page must not be
+            // accepted as attachment content.
+            await assertAuthenticatedBinaryPayload(payload);
         } else {
             assertAuthenticatedPayload(payload);
         }

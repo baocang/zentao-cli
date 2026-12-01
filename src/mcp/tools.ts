@@ -3,10 +3,8 @@ import { findCurrentUser } from '../auth/user.js';
 import { actionContract, actionIsReadOnly } from '../modules/contract.js';
 import { z } from 'zod';
 import type { WriteOutcome } from 'zentao-api';
-import { LOCAL_FILE_UPLOAD_UNAVAILABLE, withoutLocalUploads } from '../modules/file-policy.js';
+import { LOCAL_FILE_UPLOAD_UNAVAILABLE, ensureUploadPathWithinRoot, withoutLocalUploads } from '../modules/file-policy.js';
 import { getModuleActionParams } from '../modules/helper.js';
-import { realpathSync } from 'node:fs';
-import { sep } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { getAction, getAllModules, getModule } from '../modules/helper.js';
@@ -44,21 +42,6 @@ function isActionAvailable(action: ModuleAction, options: McpToolOptions): boole
     // Multipart uploads need local file access: allowed on local transports,
     // or remotely only when an explicit upload root allowlist is configured.
     return options.allowLocalFiles !== false || options.localUploadRoot !== undefined;
-}
-
-/** Restrict remote upload paths to the configured root after resolving symlinks. */
-function ensureUploadPathWithinRoot(filePath: string, root: string): void {
-    let resolved: string;
-    let resolvedRoot: string;
-    try {
-        resolved = realpathSync(filePath);
-        resolvedRoot = realpathSync(root);
-    } catch {
-        throw new ZentaoError('E2009', { option: 'file', reason: '文件或根目录不存在' });
-    }
-    if (resolved !== resolvedRoot && !resolved.startsWith(resolvedRoot.endsWith(sep) ? resolvedRoot : resolvedRoot + sep)) {
-        throw new ZentaoError('E2009', { option: 'file', reason: '上传路径超出允许的根目录 ZENTAO_MCP_UPLOAD_ROOT' });
-    }
 }
 
 function buildToolDescription(mod: ModuleDefinition): string {
@@ -197,17 +180,30 @@ async function handleModuleTool(
     if ((input.all !== undefined || input.maxItems !== undefined) && action.type !== 'list') {
         throw new ZentaoError('E2009', { option: 'all/maxItems', reason: `不适用于 ${mod.name}/${action.name}` });
     }
+    if (input.all !== undefined && input.page !== undefined) {
+        throw new ZentaoError('E2009', { option: 'all/page', reason: 'all 与 page 不能同时使用：all 已显式遍历全部页面' });
+    }
+    // Deduplicate like the CLI --ids contract: repeated ids must not repeat mutations.
+    const batchIds = input.ids !== undefined
+        ? (input.ids.length ? [...new Set(input.ids)] : undefined)
+        : undefined;
     if (input.ids !== undefined) {
         if (!supportsBatch(action)) throw new ZentaoError('E2009', { option: 'ids', reason: `此操作不支持批量对象操作` });
-        if (!input.ids.length) throw new ZentaoError('E2009', { option: 'ids', reason: '至少需要一个目标 ID' });
+        if (!batchIds!.length) throw new ZentaoError('E2009', { option: 'ids', reason: '至少需要一个目标 ID' });
     }
     let absoluteUrl: string | undefined;
     let checkedSite: string | undefined;
-    const params = normalizeActionParams(mod, action, input, url => {
-        absoluteUrl = url;
-        checkedSite = auth.getSiteUrl?.();
-        if (checkedSite !== undefined) fileIdAtSite(url, checkedSite);
-    });
+    // Batch runs validate with the first target in place (like the CLI), then
+    // execute per id — ids alone must not fail the required-path-param check.
+    const batchKey = batchIds?.length ? targetId(action)! : undefined;
+    const params = normalizeActionParams(mod, action,
+        batchKey ? { ...input, params: { ...input.params, [batchKey]: batchIds![0] } } : input,
+        url => {
+            absoluteUrl = url;
+            checkedSite = auth.getSiteUrl?.();
+            if (checkedSite !== undefined) fileIdAtSite(url, checkedSite);
+        });
+    if (batchKey) delete params[batchKey];
     if (action.requestBody?.mediaType === 'multipart/form-data' && options.allowLocalFiles === false && options.localUploadRoot !== undefined) {
         const flat = params.file;
         const nested = (params.data as Record<string, unknown> | undefined)?.file;
@@ -239,19 +235,19 @@ async function handleModuleTool(
 
     const execute = (activeParams: Record<string, unknown>) =>
         executeModuleCommand(withRequestSignal(client, signal), mod, action.name, activeParams, opts, config, onWriteOutcome);
+    // Remote policy is always active: without a root every local upload is
+    // blocked; with one, every resolved upload path must stay inside the root.
     const guarded = <T,>(run: () => Promise<T>): Promise<T> =>
-        options.allowLocalFiles === false && options.localUploadRoot === undefined
-            ? withoutLocalUploads(run)
-            : run();
+        options.allowLocalFiles === false ? withoutLocalUploads(run, options.localUploadRoot) : run();
 
-    if (input.ids?.length) {
+    if (batchIds?.length) {
         const key = targetId(action)!;
         const data: Array<Record<string, unknown>> = [];
         let failed = 0;
         let skipped = 0;
         const errors: Array<{ objectID: number; error: { code?: string; message: string } }> = [];
-        for (let index = 0; index < input.ids.length; index++) {
-            const id = input.ids[index];
+        for (let index = 0; index < batchIds.length; index++) {
+            const id = batchIds[index];
             signal?.throwIfAborted();
             try {
                 const execution = await guarded(() => execute({ ...params, [key]: id }));
@@ -269,7 +265,7 @@ async function handleModuleTool(
                 });
                 data.push({ objectID: id, ok: false, error: { message: normalized.message } });
                 if (input.batchFailFast) {
-                    skipped = input.ids.length - index - 1;
+                    skipped = batchIds.length - index - 1;
                     break;
                 }
             }
@@ -277,8 +273,8 @@ async function handleModuleTool(
         return toolResult({
             ok: failed === 0,
             data,
-            meta: { success: input.ids.length - failed - skipped, failed, skipped, ...(errors.length ? { errors } : {}) },
-        });
+            meta: { success: batchIds.length - failed - skipped, failed, skipped, ...(errors.length ? { errors } : {}) },
+        }, { isError: failed > 0 });
     }
 
     const execution = await guarded(() => execute(params));

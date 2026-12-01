@@ -47,10 +47,13 @@ export function toolResult(data: unknown, extra?: {
     meta?: { processingScope: 'page'; returnedCount: number; totalScope?: 'serverBeforeLocalProcessing' };
     fileWarnings?: FileWarning[];
     resultObjectType?: string;
+    /** Surface partial batch failures to MCP clients that only read the error flag. */
+    isError?: boolean;
 }): CallToolResult {
     const structuredContent = { data: data ?? null, ...extra };
-    const textData = extra?.meta || extra?.fileWarnings?.length ? structuredContent : data ?? null;
+    const textData = extra?.meta || extra?.fileWarnings?.length || extra?.isError ? structuredContent : data ?? null;
     return {
+        ...(extra?.isError ? { isError: true } : {}),
         structuredContent,
         content: [{ type: 'text', text: JSON.stringify(textData, null, 2) }],
     };
