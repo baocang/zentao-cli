@@ -1,7 +1,7 @@
 import type { Profile } from '../types/index.js';
 import { ZentaoClient, createClient, withRequestSignal } from '../api/index.js';
 import { ZentaoError } from '../errors.js';
-import { getCurrentProfile, getProfileConfig, buildProfile, normalizeServerUrl, findProfileByKey, saveProfile } from '../config/store.js';
+import { getCurrentProfile, getProfile, getProfileConfig, buildProfile, normalizeServerUrl, findProfileByKey, saveProfile } from '../config/store.js';
 import { commandSignal } from '../utils/lifecycle.js';
 import { login, getEnvCredentials, selectCredential } from './login.js';
 import { resolveAssistant, type AssistantSource } from '../api/assistant.js';
@@ -104,11 +104,39 @@ export async function tryReauth(profile: Profile, options?: { insecure?: boolean
         insecure: options?.insecure,
         timeout: options?.timeout,
         signal,
+        actionAssistant: resolveAssistant(options?.assistant, undefined, options?.assistantSource),
     });
     const refreshed = buildProfile(profile.server, profile.account, result.token, result.serverConfig, result.user);
-    saveProfile(refreshed);
+    // Persist only over a saved profile that still holds the expired token: an
+    // environment-synthesized profile has nothing to save, and a profile another
+    // session already refreshed must not be overwritten with our older view.
+    const saved = getProfile(profile.account, profile.server);
+    if (saved && saved.token === profile.token) saveProfile(refreshed);
+    else if (!saved) { /* env-synthesized context: keep the refresh in-memory only */ }
     return {
         client: withRequestSignal(result.client, signal),
         profile: refreshed,
     };
+}
+
+/**
+ * Run a command with one transparent retry on an expired profile token (E1004):
+ * re-login once with matching environment credentials and rerun the command
+ * with the refreshed context. The canonical single implementation for every
+ * CLI execution path (bare-ID shorthand, file download, module actions).
+ */
+export async function withReauth<T>(
+    context: AuthContext,
+    options: { insecure?: boolean; timeout?: number; signal?: AbortSignal; assistant?: string; assistantSource?: AssistantSource },
+    run: (client: AuthContext['client'], profile: Profile) => Promise<T>,
+): Promise<T> {
+    try {
+        return await run(context.client, context.profile);
+    } catch (error) {
+        if (error instanceof ZentaoError && error.code === '1004') {
+            const reauthed = await tryReauth(context.profile, options);
+            if (reauthed) return run(reauthed.client, reauthed.profile);
+        }
+        throw error;
+    }
 }

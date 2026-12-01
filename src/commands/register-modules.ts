@@ -6,7 +6,7 @@ import { getModuleNames, getModule, getModuleActionParams } from '../modules/hel
 import { getScopeAliasTarget } from '../modules/params.js';
 import { actionContract, kebabCase } from '../modules/contract.js';
 import { parseCliValue, prepareCliParams } from '../modules/cli-input.js';
-import { ensureAuth, resolveAuthSource, tryReauth } from '../auth/flow.js';
+import { ensureAuth, resolveAuthSource, withReauth } from '../auth/flow.js';
 import { fileIdAtSite, supportsFileUrl } from '../modules/file-url.js';
 import { getProfileConfig } from '../config/store.js';
 import { downloadFile } from './file-download.js';
@@ -47,8 +47,9 @@ export function registerModuleCommands(program: Command): void {
             }
             const options = command.optsWithGlobals() as ModuleActionOptions;
             const params = await prepareCliParams(mod, getAction, normalized, options, {});
-            const { client, profile } = await ensureAuth(options);
-            await handleModuleCommand(client, mod, 'get', params, profile, options);
+            const auth = await ensureAuth(options);
+            await withReauth(auth, options, (client, profile) =>
+                handleModuleCommand(client, mod, 'get', params, profile, options));
         });
         resource.command('props').description('返回对象字段定义（离线）').action((_options, command: Command) => {
             showModuleProps(mod, command.optsWithGlobals());
@@ -66,29 +67,14 @@ export function registerModuleCommands(program: Command): void {
                     if (!/^\d+$/.test(fileID)) {
                         throw new ZentaoError('E2009', { option: 'fileID', reason: '需要有效数字' });
                     }
-                    const { client, profile } = await ensureAuth(parsed);
-                    try {
-                        await downloadFileAttachment(
+                    const auth = await ensureAuth(parsed);
+                    await withReauth(auth, parsed, client =>
+                        downloadFileAttachment(
                             client,
                             fileID,
                             typeof parsed.output === 'string' ? parsed.output : undefined,
                             parsed.format ?? 'markdown',
-                        );
-                    } catch (error) {
-                        if (error instanceof ZentaoError && error.code === '1004') {
-                            const reauthed = await tryReauth(profile, parsed);
-                            if (reauthed) {
-                                await downloadFileAttachment(
-                                    reauthed.client,
-                                    fileID,
-                                    typeof parsed.output === 'string' ? parsed.output : undefined,
-                                    parsed.format ?? 'markdown',
-                                );
-                                return;
-                            }
-                        }
-                        throw error;
-                    }
+                        ));
                 });
         }
         for (const action of mod.actions) {
@@ -165,49 +151,26 @@ export function registerModuleCommands(program: Command): void {
                     source = resolveAuthSource(options.profile);
                     fileIdAtSite(url, source.server);
                 });
-                const { client, profile } = await ensureAuth(options, source);
+                const auth = await ensureAuth(options, source);
                 if (fileRead && options.output !== undefined) {
-                    const format = options.format ?? getProfileConfig(profile).defaultOutputFormat;
+                    const format = options.format ?? getProfileConfig(auth.profile).defaultOutputFormat;
                     if (format === 'raw') throw new ZentaoError('E2009', { option: 'output', reason: '写入文件时请使用 table、markdown 或 json 输出下载结果' });
-                    const download = async (activeClient: typeof client): Promise<void> => {
+                    await withReauth(auth, options, async activeClient => {
                         const result = await downloadFile(activeClient, action, String(params.fileID), options.output!, options);
                         emitResult(result, { format });
-                    };
-                    try {
-                        await download(client);
-                    } catch (error) {
-                        // Expired profile token: re-login once with matching environment credentials.
-                        if (error instanceof ZentaoError && error.code === '1004') {
-                            const reauthed = await tryReauth(profile, options);
-                            if (reauthed) {
-                                await download(reauthed.client);
-                                return;
-                            }
-                        }
-                        throw error;
-                    }
+                    });
                     return;
                 }
                 const images = parsed.image as string[] | undefined;
-                const run = async (activeClient: typeof client, activeProfile: typeof profile): Promise<void> => {
-                    const effectiveParams = images?.length
-                        ? await embedCommentImages(activeClient, mod, params, images)
+                // Uploads already completed survive a reauth retry: they are not
+                // uploaded (or attached) a second time.
+                const reuse = images?.length ? { marks: new Map<string, string>() } : undefined;
+                await withReauth(auth, options, async (activeClient, activeProfile) => {
+                    const effectiveParams = reuse
+                        ? await embedCommentImages(activeClient, mod, params, images!, reuse)
                         : params;
                     await handleModuleCommand(activeClient, mod, action.name, effectiveParams, activeProfile, options);
-                };
-                try {
-                    await run(client, profile);
-                } catch (error) {
-                    // Expired profile token: re-login once with matching environment credentials.
-                    if (error instanceof ZentaoError && error.code === '1004') {
-                        const reauthed = await tryReauth(profile, options);
-                        if (reauthed) {
-                            await run(reauthed.client, reauthed.profile);
-                            return;
-                        }
-                    }
-                    throw error;
-                }
+                });
             });
         }
     }

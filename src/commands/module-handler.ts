@@ -16,6 +16,7 @@ import { fileRecoveryDetails, formatError, ZentaoError } from '../errors.js';
 import { commandSignal } from '../utils/lifecycle.js';
 import { batchTargets, targetId } from '../modules/targets.js';
 import { actionObjectTypeFor } from '../modules/extensions.js';
+import { runIdBatch } from '../modules/batch-run.js';
 
 
 async function confirmDelete(format: string, count: number, machineReadable = false): Promise<boolean> {
@@ -127,6 +128,9 @@ export async function downloadFileAttachment(
             }
             return destination;
         },
+        // The final publish must also fail rather than overwrite a file created
+        // between the existsSync check above and the end of the transfer.
+        noClobber: true,
     });
 
     if (format === 'json' || format === 'raw') {
@@ -155,6 +159,8 @@ export async function embedCommentImages(
     mod: ModuleDefinition,
     params: Record<string, unknown>,
     images: string[],
+    /** Carries already-uploaded results across reauth retries so they are not uploaded twice. */
+    reuse?: { marks: Map<string, string> },
 ): Promise<Record<string, unknown>> {
     const objectType = actionObjectTypeFor(mod.name);
     const commentAction = mod.actions.find(action => action.name === 'comment');
@@ -167,6 +173,11 @@ export async function embedCommentImages(
     const text = typeof data.comment === 'string' ? data.comment : '';
     const marks: string[] = [];
     for (const imagePath of images) {
+        const cached = reuse?.marks.get(imagePath);
+        if (cached !== undefined) {
+            marks.push(cached);
+            continue;
+        }
         if (!existsSync(imagePath)) {
             throw new ZentaoError('E2009', { option: 'image', reason: `图片文件不存在: ${imagePath}` });
         }
@@ -193,10 +204,19 @@ export async function embedCommentImages(
             });
         }
         const url = result.url ?? `/file-read-${result.id}${ext}`;
-        marks.push(`<img src="${url}" alt="${basename(imagePath)}" />`);
+        // Attribute values come from server responses and local filenames; escape
+        // quotes so neither can break out of the <img> attribute context.
+        const mark = `<img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(basename(imagePath))}" />`;
+        reuse?.marks.set(imagePath, mark);
+        marks.push(mark);
     }
     data.comment = text ? `${text}\n${marks.join('\n')}` : marks.join('\n');
     return { ...params, data };
+}
+
+/** Escape a value used inside a double-quoted HTML attribute. */
+function escapeHtmlAttr(value: string): string {
+    return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 interface BatchError {
@@ -312,28 +332,33 @@ export async function handleModuleCommand(
             data: new Map(),
             errors: new Map(),
         };
-        for (let index = 0; index < batchIds.length; index++) {
-            commandSignal()?.throwIfAborted();
-            const id = batchIds[index];
-            try {
-                const execution = await executeModuleCommand(
-                    client,
-                    module,
-                    actionName,
-                    { ...params, id },
-                    options,
-                    config,
-                );
-                result.data.set(id, { value: action.type === 'delete' ? null : execution.data, meta: resultMeta(execution) });
-                if (format !== 'json' && execution.fileWarnings?.length) reportFileWarnings(execution.fileWarnings, id);
-            } catch (error) {
+        // Actions whose query param duplicates the path ID (routeV2 3-segment
+        // quirk, e.g. task editeffort/deleteeffort) need the path key set too;
+        // the generic `id` alias alone leaves the required query param empty.
+        const pathKey = targetId(action);
+        const { outcomes, skipped } = await runIdBatch({
+            ids: batchIds,
+            failFast: batchFailFast,
+            throwIfAborted: () => commandSignal()?.throwIfAborted(),
+            onError: (_id, error) => {
                 if (commandSignal()?.aborted && error instanceof ZentaoError && fileRecoveryDetails(error.details)) throw error;
-                commandSignal()?.throwIfAborted();
-                result.errors.set(id, toBatchError(error));
-                if (batchFailFast) {
-                    result.skipped = batchIds.slice(index + 1);
-                    break;
-                }
+            },
+            execute: id => executeModuleCommand(
+                client,
+                module,
+                actionName,
+                { ...params, id, ...(pathKey ? { [pathKey]: id } : {}) },
+                options,
+                config,
+            ),
+        });
+        result.skipped = skipped;
+        for (const outcome of outcomes) {
+            if (outcome.ok) {
+                result.data.set(outcome.id, { value: action.type === 'delete' ? null : outcome.value.data, meta: resultMeta(outcome.value) });
+                if (format !== 'json' && outcome.value.fileWarnings?.length) reportFileWarnings(outcome.value.fileWarnings, outcome.id);
+            } else {
+                result.errors.set(outcome.id, toBatchError(outcome.error));
             }
         }
 

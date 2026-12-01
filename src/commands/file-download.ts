@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { open, rename, rm } from 'node:fs/promises';
+import { open, link, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { getModuleAction } from 'zentao-api';
 import type { ZentaoClient } from '../api/index.js';
@@ -9,7 +9,7 @@ import { commandSignal } from '../utils/lifecycle.js';
 
 /** Keep the target intact until all bytes have been received and written. */
 export async function downloadFile(client: ZentaoClient, action: ModuleAction, fileID: string, path: string,
-    options: ModuleActionOptions & { resolvePath?: (headers: Headers) => string }) {
+    options: ModuleActionOptions & { resolvePath?: (headers: Headers) => string; noClobber?: boolean }) {
     const signal = options.signal ?? commandSignal();
     const { version } = await client.getZentaoConfig({ timeout: options.timeout, insecure: options.insecure, signal });
     if (!getModuleAction('file', 'read', { version })) {
@@ -37,8 +37,18 @@ export async function downloadFile(client: ZentaoClient, action: ModuleAction, f
         }
         await file.close().catch(fileError);
         if (signal?.aborted) throw new ZentaoError('E5003');
-        await rename(temporary, destination).catch(fileError);
-        saved = true;
+        if (options.noClobber) {
+            // link() fails with EEXIST instead of overwriting, closing the race
+            // where a concurrent download creates the destination after the
+            // earlier existsSync check. The temporary file lives in the
+            // destination directory, so they share a filesystem and link is atomic.
+            await link(temporary, destination).catch(fileError);
+            saved = true;
+            await rm(temporary, { force: true });
+        } else {
+            await rename(temporary, destination).catch(fileError);
+            saved = true;
+        }
         return { path: destination, bytes };
     } catch (error) {
         if (signal?.aborted) throw new ZentaoError('E5003');

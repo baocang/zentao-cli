@@ -1,9 +1,13 @@
 import { spawn } from 'node:child_process';
-import { brandText } from '../brand.js';
+import { brand } from '../brand.js';
 import { fileURLToPath } from 'node:url';
+import packageInfo from '../../package.json';
 
-export const PACKAGE_NAME = brandText('zentao-cli');
-const REGISTRY_URL = `https://registry.npmjs.org/${PACKAGE_NAME}/latest`;
+// Self-update must track the actually published package: branded builds rebrand
+// via brand.packageName, the fork falls back to its own package.json name —
+// never a hardcoded string that could "upgrade" us onto a different distribution.
+export const PACKAGE_NAME = brand?.packageName ?? packageInfo.name;
+const REGISTRY_URL = `https://registry.npmjs.org/${encodeURIComponent(PACKAGE_NAME)}/latest`;
 
 export interface SemVer {
     major: number;

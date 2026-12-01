@@ -3,6 +3,7 @@ import { findCurrentUser, supportsCurrentUserProfile } from './user.js';
 import { ZentaoClient, createClient, getServerConfig, withRequestSignal, type ClientOptions } from '../api/index.js';
 import type { ServerConfig } from '../types/index.js';
 import { ZentaoError, mapSdkError } from '../errors.js';
+import { normalizeServerUrl } from '../config/store.js';
 import { readFileSync, statSync } from 'node:fs';
 
 /** 密码登录成功后的结果 */
@@ -113,13 +114,18 @@ export function getEnvCredentials(): EnvCredentials {
             reason: `无法读取凭据文件: ${credentialsFile}`,
         }, error instanceof Error ? error.message : error);
     }
-    // Never mix credentials across sources: an env URL (or account) that names a
-    // different server/account than the file would send the file's secrets there.
-    if ((direct.url && parsed.ZENTAO_URL && direct.url !== parsed.ZENTAO_URL)
-        || (direct.account && parsed.ZENTAO_ACCOUNT && direct.account !== parsed.ZENTAO_ACCOUNT)) {
+    // Never mix credentials across sources: env-supplied identity plus file-supplied
+    // secrets can send the file's secrets to a server (or account) they belong to
+    // someone else. Secrets from the file require the file to pin the identity.
+    const fileHasSecret = parsed.ZENTAO_PASSWORD !== undefined || parsed.ZENTAO_TOKEN !== undefined;
+    const envUrl = direct.url ? normalizeServerUrl(direct.url) : undefined;
+    const fileUrl = parsed.ZENTAO_URL ? normalizeServerUrl(parsed.ZENTAO_URL) : undefined;
+    if ((envUrl && fileUrl && envUrl !== fileUrl)
+        || (direct.account && parsed.ZENTAO_ACCOUNT && direct.account !== parsed.ZENTAO_ACCOUNT)
+        || (fileHasSecret && envUrl && !fileUrl)) {
         throw new ZentaoError('E2009', {
             option: 'ZENTAO_CREDENTIALS_FILE',
-            reason: '凭据文件与环境变量的服务器地址或账号不一致，已拒绝合并，避免把凭据发送到错误的服务器；请统一来源后重试',
+            reason: '凭据文件与环境变量的服务器地址或账号不一致（或文件未固定服务器），已拒绝合并，避免把凭据发送到错误的服务器；请统一来源后重试',
         });
     }
     return {

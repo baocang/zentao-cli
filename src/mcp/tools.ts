@@ -18,6 +18,7 @@ import { getScopeAliasTarget, normalizeActionParams, type ActionParamsInput } fr
 import { fileIdAtSite, supportsFileUrl } from '../modules/file-url.js';
 import { moduleOutputSchema, outputSchema, toolError, toolResult } from './results.js';
 import { supportsBatch, targetId } from '../modules/targets.js';
+import { runIdBatch } from '../modules/batch-run.js';
 
 export interface McpToolOptions {
     /** Startup default; individual tool calls may override or disable it. */
@@ -242,38 +243,33 @@ async function handleModuleTool(
 
     if (batchIds?.length) {
         const key = targetId(action)!;
+        const { outcomes, failed, skipped } = await runIdBatch({
+            ids: batchIds,
+            failFast: input.batchFailFast ?? false,
+            throwIfAborted: () => signal?.throwIfAborted(),
+            execute: id => guarded(() => execute({ ...params, [key]: id })),
+        });
         const data: Array<Record<string, unknown>> = [];
-        let failed = 0;
-        let skipped = 0;
         const errors: Array<{ objectID: number; error: { code?: string; message: string } }> = [];
-        for (let index = 0; index < batchIds.length; index++) {
-            const id = batchIds[index];
-            signal?.throwIfAborted();
-            try {
-                const execution = await guarded(() => execute({ ...params, [key]: id }));
-                data.push({ objectID: id, ok: true, data: execution.data ?? execution.rawResponse ?? null });
-            } catch (error) {
-                signal?.throwIfAborted();
-                failed++;
-                const normalized = error instanceof ZentaoError ? error : new Error(String(error));
+        for (const outcome of outcomes) {
+            if (outcome.ok) {
+                data.push({ objectID: outcome.id, ok: true, data: outcome.value.data ?? outcome.value.rawResponse ?? null });
+            } else {
+                const normalized = outcome.error instanceof ZentaoError ? outcome.error : new Error(String(outcome.error));
                 errors.push({
-                    objectID: id,
+                    objectID: outcome.id,
                     error: {
                         ...(normalized instanceof ZentaoError ? { code: `E${normalized.code}` } : {}),
                         message: normalized.message,
                     },
                 });
-                data.push({ objectID: id, ok: false, error: { message: normalized.message } });
-                if (input.batchFailFast) {
-                    skipped = batchIds.length - index - 1;
-                    break;
-                }
+                data.push({ objectID: outcome.id, ok: false, error: { message: normalized.message } });
             }
         }
         return toolResult({
             ok: failed === 0,
             data,
-            meta: { success: batchIds.length - failed - skipped, failed, skipped, ...(errors.length ? { errors } : {}) },
+            meta: { success: batchIds.length - failed - skipped.length, failed, skipped: skipped.length, ...(errors.length ? { errors } : {}) },
         }, { isError: failed > 0 });
     }
 
