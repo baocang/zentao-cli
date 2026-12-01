@@ -12,7 +12,7 @@ import { supportsFileUrl } from './file-url.js';
 function invalid(option: string, reason: string): never { throw new ZentaoError('E2009', { option, reason }); }
 
 /** Only schema-declared numbers and booleans are coerced; JSON stays typed. */
-export function parseCliValue(value: string | string[] | boolean, schema: ValueSchema): unknown {
+export function parseCliValue(value: string | string[] | boolean, schema: ValueSchema, allowIdPrefix = false): unknown {
     if (schema.type === 'array') {
         if (typeof value === 'string' && value.startsWith('[')) {
             try { return JSON.parse(value); } catch { invalid('data', '数组不是有效 JSON'); }
@@ -29,8 +29,10 @@ export function parseCliValue(value: string | string[] | boolean, schema: ValueS
     if (Array.isArray(value)) invalid('data', '此字段不能重复');
     if (Array.isArray(schema.type)) return /^\d+$/.test(value) ? Number(value) : value;
     if (schema.type === 'number' || schema.type === 'integer') {
-        // ZenTao list rows return prefixed composite IDs like case_48; accept them.
-        const normalized = typeof value === 'string' ? normalizeIdLike(value) : value;
+        // ZenTao list rows return prefixed composite IDs like case_48; accept them
+        // for ID-role fields only — plain numeric fields (hours, counts) must not
+        // silently drop an alphabetic prefix.
+        const normalized = allowIdPrefix && typeof value === 'string' ? normalizeIdLike(value) : value;
         // Exponent notation is rejected so IDs like 1e2 cannot silently become 100.
         if (!String(normalized).trim() || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(String(normalized))) invalid('data', '需要有效数字');
         return Number(normalized);
@@ -86,7 +88,8 @@ export async function prepareCliParams(mod: ModuleDefinition, action: ModuleActi
     for (const [name, value] of Object.entries(values)) {
         if (value === undefined) continue;
         const schema = definitions.find(param => param.name === name);
-        assign(name, schema ? parseCliValue(value as string, schema) : Number(value));
+        const isIdParam = name === 'id' || name.endsWith('ID');
+        assign(name, schema ? parseCliValue(value as string, schema, isIdParam) : Number(value));
     }
     if (mod.name === 'file' && action.name === 'read' && options.output !== undefined) {
         if (!options.output.trim()) invalid('output', '请输入目标文件路径');
@@ -103,7 +106,7 @@ export async function prepareCliParams(mod: ModuleDefinition, action: ModuleActi
             if (options.ids !== undefined) invalid('ids', '--ids 与单个附件链接只能指定一个');
             url = target;
         } else {
-            assign(primary!, parseCliValue(target, definitions.find(param => param.name === primary)!));
+            assign(primary!, parseCliValue(target, definitions.find(param => param.name === primary)!, true));
         }
     }
     if (options.data !== undefined) params.data = await resolveData(options.data);

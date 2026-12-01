@@ -70,9 +70,6 @@ export interface ModuleActionOptions extends GlobalOptions {
     /** CLI 调用选项（JSON 对象），与显式命令行参数合并；显式参数优先 */
     options?: string;
 
-    /** 通过 JSON 对象来指定多个 API 调用参数，不包括 DataOptions 上的选项 */
-    params?: string;
-
     /** 是否跳过确认，适用于 actionType 为 delete 操作 */
     yes?: boolean;
 

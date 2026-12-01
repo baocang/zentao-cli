@@ -39,6 +39,32 @@ function parseFields(fields?: string): string[] | undefined {
     return parsed && parsed.length > 0 ? parsed : undefined;
 }
 
+/** Single sort key: `field`, `field:asc|desc` or `field_asc|desc`. */
+const SORT_KEY_PATTERN = /^[A-Za-z_][\w.]*?(?::(?:asc|desc)|_(?:asc|desc))?$/i;
+
+/**
+ * Validate a `--sort` expression. The SDK applies every comma-separated key, so
+ * multi-key sorts like `pri:asc,id:desc` are part of the contract; each key is
+ * validated individually.
+ */
+function assertValidSortExpression(sort: string): void {
+    const invalid = sort
+        .split(',')
+        .map(part => part.trim())
+        .find(part => !SORT_KEY_PATTERN.test(part));
+    if (invalid !== undefined) {
+        throw new ZentaoError('E2009', { option: 'sort', reason: `无效的排序表达式 "${invalid}"，示例 id:asc 或 pri_desc；多字段用逗号分隔` });
+    }
+}
+
+/** Field-name candidates for a sort key: `field_desc` may be a literal field or field `field` descending. */
+function sortFieldCandidates(expression: string): string[] {
+    const colon = expression.match(/^(.+?):(?:asc|desc)$/i);
+    if (colon) return [colon[1]];
+    const underscore = expression.match(/^(.+?)_(?:asc|desc)$/i);
+    return underscore ? [expression, underscore[1]] : [expression];
+}
+
 /**
  * 执行模块级 CRUD 或扩展操作。
  *
@@ -59,9 +85,7 @@ export async function executeModuleCommand(
     if (!action) {
         throw new ZentaoError('E2005', { module: module.name });
     }
-    if (options.sort && !/^[A-Za-z_][\w.]*?(?::(?:asc|desc)|_(?:asc|desc))?$/i.test(options.sort)) {
-        throw new ZentaoError('E2009', { option: 'sort', reason: `无效的排序表达式 "${options.sort}"，示例 id:asc 或 pri_desc` });
-    }
+    if (options.sort) assertValidSortExpression(options.sort);
 
     const requestName = `${module.name}/${action.name}`;
     // An own undefined skips SDK autofill and JSON serialization, so an ordinary edit cannot move a task.
@@ -221,16 +245,20 @@ export async function executeModuleCommand(
         // no-op; surface typos instead of returning "unsorted" data. Skipped
         // when fields are picked: SDK sorts on the full rows before picking.
         if (options.sort && data.length && !fields) {
-            const match = options.sort.match(/^(.+?)(?::|_)(asc|desc)$/i);
-            const sortKey = match?.[1] ?? options.sort;
             const valueAt = (row: Record<string, unknown>, key: string): unknown =>
                 key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), row);
-            const present = data.some(row => row && typeof row === 'object' && valueAt(row as Record<string, unknown>, sortKey) !== undefined);
-            if (!present) {
-                throw new ZentaoError('E2009', {
-                    option: 'sort',
-                    reason: `排序字段 "${sortKey}" 不在返回数据中，请检查字段名（示例 id:asc）`,
-                });
+            // Each comma-separated key must resolve in the data; `field_desc` may be
+            // a real field name or field `field` sorted descending — accept either.
+            for (const expression of options.sort.split(',')) {
+                const candidates = sortFieldCandidates(expression.trim());
+                const present = data.some(row => row && typeof row === 'object'
+                    && candidates.some(key => valueAt(row as Record<string, unknown>, key) !== undefined));
+                if (!present) {
+                    throw new ZentaoError('E2009', {
+                        option: 'sort',
+                        reason: `排序字段 "${candidates[0]}" 不在返回数据中，请检查字段名（示例 id:asc）`,
+                    });
+                }
             }
         }
         const hasMore = pager ? pager.pageID * pager.recPerPage < pager.recTotal : null;

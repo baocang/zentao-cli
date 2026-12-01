@@ -138,9 +138,10 @@ describe('registry extensions (workflow actions)', () => {
     });
 
     test('story/epic/requirement review exists', () => {
-        for (const name of ['story', 'epic', 'requirement']) {
+        // epic/requirement are stored as stories; the REST collection is /stories/.
+        for (const [name, collection] of [['story', 'stories'], ['epic', 'epics'], ['requirement', 'requirements']] as const) {
             const review = getModule(name)!.actions.find(action => action.name === 'review');
-            expect(review?.path).toBe(`/${name}s/{storyID}/review`);
+            expect(review?.path).toBe(`/${collection}/{storyID}/review`);
         }
     });
 
@@ -181,8 +182,12 @@ describe('prefixed ID normalization', () => {
         expect(normalizeIdLike('case_x')).toBe('case_x');
     });
 
-    test('parseCliValue accepts prefixed IDs for numeric fields', () => {
-        expect(parseCliValue('case_48', { type: 'integer' })).toBe(48);
+    test('parseCliValue accepts prefixed IDs only for ID-role fields', () => {
+        // ID-role fields (targets) strip ZenTao's prefixed composite IDs.
+        expect(parseCliValue('case_48', { type: 'integer' }, true)).toBe(48);
+        expect(parseCliValue('48', { type: 'integer' }, true)).toBe(48);
+        // Plain numeric fields (hours, counts) must not silently drop a prefix.
+        expect(() => parseCliValue('case_48', { type: 'integer' })).toThrow();
         expect(parseCliValue('48', { type: 'integer' })).toBe(48);
     });
 

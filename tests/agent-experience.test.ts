@@ -136,14 +136,37 @@ describe('ZENTAO_CREDENTIALS_FILE', () => {
         });
     });
 
-    test('real environment variables win over the file', () => {
-        writeFileSync(filePath, 'ZENTAO_ACCOUNT=fromfile\n', undefined as never);
+    test('real environment variables win over the file for the same identity', () => {
+        writeFileSync(filePath, 'ZENTAO_ACCOUNT=shared\nZENTAO_TOKEN=token-from-file\n', undefined as never);
+        chmodSync(filePath, 0o600);
+        withEnv({
+            ZENTAO_CREDENTIALS_FILE: filePath,
+            ZENTAO_ACCOUNT: 'shared',
+            ZENTAO_TOKEN: 'token-from-env',
+        }, () => {
+            expect(getEnvCredentials()).toMatchObject({ account: 'shared', token: 'token-from-env' });
+        });
+    });
+
+    test('refuses a file account mismatch when the file carries secrets', () => {
+        writeFileSync(filePath, 'ZENTAO_ACCOUNT=fromfile\nZENTAO_PASSWORD=pass\n', undefined as never);
         chmodSync(filePath, 0o600);
         withEnv({
             ZENTAO_CREDENTIALS_FILE: filePath,
             ZENTAO_ACCOUNT: 'fromenv',
         }, () => {
-            expect(getEnvCredentials().account).toBe('fromenv');
+            expect(() => getEnvCredentials()).toThrow('不一致');
+        });
+    });
+
+    test('refuses to merge when env and file name different servers or accounts', () => {
+        writeFileSync(filePath, 'ZENTAO_URL=https://server-b.example.com\nZENTAO_ACCOUNT=tenant-b\nZENTAO_PASSWORD=secret\n', undefined as never);
+        chmodSync(filePath, 0o600);
+        withEnv({
+            ZENTAO_CREDENTIALS_FILE: filePath,
+            ZENTAO_URL: 'https://server-a.example.com',
+        }, () => {
+            expect(() => getEnvCredentials()).toThrow('不一致');
         });
     });
 

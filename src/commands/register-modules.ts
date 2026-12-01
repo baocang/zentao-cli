@@ -117,7 +117,8 @@ export function registerModuleCommands(program: Command): void {
                 if (param.type !== 'array') {
                     let previous: unknown;
                     const checkDuplicate = () => {
-                        const value = parseCliValue(cmd.getOptionValue(option.attributeName()), param);
+                        const isIdParam = param.name === 'id' || param.name.endsWith('ID');
+                        const value = parseCliValue(cmd.getOptionValue(option.attributeName()), param, isIdParam);
                         if (previous !== undefined && !isDeepStrictEqual(previous, value)) {
                             throw new ZentaoError('E2009', { option: flag, reason: '重复选项的输入值冲突' });
                         }

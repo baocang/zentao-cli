@@ -35,6 +35,8 @@ function workflowAction(
         query?: ModuleActionParam[];
         properties?: Record<string, PropertyDef>;
         required?: string[];
+        /** Override the path collection segment (defaults to `${moduleName}s`). */
+        pathCollection?: string;
     },
 ): ModuleAction {
     const result: ModuleAction = {
@@ -42,7 +44,7 @@ function workflowAction(
         display,
         type: 'action',
         method: 'put',
-        path: `/${moduleName}s/{${idKey}}/${name}`,
+        path: `/${extra?.pathCollection ?? `${moduleName}s`}/{${idKey}}/${name}`,
         resultType: 'text',
         minVersion: MIN_VERSION,
         pathParams: { [idKey]: `${moduleName} ID` },
@@ -117,16 +119,20 @@ function addMissingWorkflowActions(): void {
         { module: 'requirement', idKey: 'storyID', displayPrefix: '用户需求' },
     ];
     for (const { module, idKey, displayPrefix } of storyLikeModules) {
-        defineModuleActions('story' === module ? 'story' : module, [
-            workflowAction(module, 'review', `${displayPrefix}评审`, idKey, {
-                properties: {
-                    assignedTo: { type: 'string', description: '指派给' },
-                    result: { type: 'string', description: '评审结果', options: REVIEW_RESULT_OPTIONS },
-                    reviewedDate: { type: 'string', description: '评审时间' },
-                    comment: { type: 'string', description: '备注' },
-                },
-                required: ['result', 'reviewedDate', 'comment'],
-            }),
+        // ZenTao stores epic/requirement as stories, but their REST collections
+        // stay /epics/ and /requirements/; only story itself uses /stories/.
+        const extra = {
+            properties: {
+                assignedTo: { type: 'string', description: '指派给' },
+                result: { type: 'string', description: '评审结果', options: REVIEW_RESULT_OPTIONS },
+                reviewedDate: { type: 'string', description: '评审时间' },
+                comment: { type: 'string', description: '备注' },
+            },
+            required: ['result', 'reviewedDate', 'comment'],
+            ...(module === 'story' ? { pathCollection: 'stories' } : {}),
+        };
+        defineModuleActions(module, [
+            workflowAction(module, 'review', `${displayPrefix}评审`, idKey, extra),
         ]);
     }
 

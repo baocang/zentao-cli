@@ -90,8 +90,10 @@ export function getEnvCredentials(): EnvCredentials {
     if (!credentialsFile?.trim()) return direct;
     let parsed: Record<string, string> = {};
     try {
+        // Windows simulates POSIX modes (0o666 writable / 0o444 read-only), so the
+        // group/other gate is POSIX-only; a real 0700 (owner-execute) is also fine.
         const mode = statSync(credentialsFile).mode & 0o777;
-        if (mode & 0o177) {
+        if (process.platform !== 'win32' && (mode & 0o077)) {
             throw new ZentaoError('E2009', {
                 option: 'ZENTAO_CREDENTIALS_FILE',
                 reason: `凭据文件权限过宽 (${mode.toString(8)})，仅允许属主读写，请执行 chmod 600 ${credentialsFile}`,
@@ -110,6 +112,15 @@ export function getEnvCredentials(): EnvCredentials {
             option: 'ZENTAO_CREDENTIALS_FILE',
             reason: `无法读取凭据文件: ${credentialsFile}`,
         }, error instanceof Error ? error.message : error);
+    }
+    // Never mix credentials across sources: an env URL (or account) that names a
+    // different server/account than the file would send the file's secrets there.
+    if ((direct.url && parsed.ZENTAO_URL && direct.url !== parsed.ZENTAO_URL)
+        || (direct.account && parsed.ZENTAO_ACCOUNT && direct.account !== parsed.ZENTAO_ACCOUNT)) {
+        throw new ZentaoError('E2009', {
+            option: 'ZENTAO_CREDENTIALS_FILE',
+            reason: '凭据文件与环境变量的服务器地址或账号不一致，已拒绝合并，避免把凭据发送到错误的服务器；请统一来源后重试',
+        });
     }
     return {
         url: direct.url ?? parsed.ZENTAO_URL,

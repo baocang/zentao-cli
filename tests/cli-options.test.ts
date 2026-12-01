@@ -37,20 +37,30 @@ describe('applyOptionsJson', () => {
 
     test('preserves boolean flags supplied only through options JSON', () => {
         const result = applyOptionsJson({
-            options: JSON.stringify({ insecure: true, silent: true, yes: true, all: true }),
+            options: JSON.stringify({ insecure: true, yes: true, all: true }),
             filter: [],
             search: [],
         });
 
-        expect(result).toMatchObject({ insecure: true, silent: true, yes: true, all: true });
+        expect(result).toMatchObject({ insecure: true, yes: true, all: true });
+    });
+
+    test('rejects unknown keys instead of silently ignoring them', () => {
+        expect(() => applyOptionsJson({
+            options: JSON.stringify({ silent: true, format: 'json' }),
+        })).toThrow('未知选项');
+    });
+
+    test('rejects string "false" for boolean keys (truthy-guard bypass)', () => {
+        expect(() => applyOptionsJson({
+            options: JSON.stringify({ yes: 'false' }),
+        })).toThrow('必须是布尔值');
     });
 
     test('does not pass a nested options key to command execution', () => {
-        const result = applyOptionsJson({
+        expect(() => applyOptionsJson({
             options: JSON.stringify({ options: 'nested', format: 'json' }),
-        });
-
-        expect(result).toEqual({ format: 'json' });
+        })).toThrow('未知选项');
     });
 
     test.each([
