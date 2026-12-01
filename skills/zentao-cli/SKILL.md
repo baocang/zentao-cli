@@ -61,6 +61,8 @@ zentao doc my-docs --space-id 1 --lib-id 2
 
 业务字段同时支持空格与等号赋值。简单数组重复选项，复杂数组使用 JSON；所有未知字段、冲突输入和非法值会在认证前报错。多个路径参数分别提供，位置参数只代表帮助中声明的第一个目标。
 
+读取需求（story/epic/requirement）、任务、Bug 等对象时，在同一个操作里把正文和讨论一次取全，不要只读字段就作答：详情响应已内嵌顶层 `actions` 数组（bug/story/task/testcase/testtask/feedback/build/release/productplan），即该对象的全部操作历史与备注；详情不含历史的模块（product/project/execution/program/epic/requirement/ticket）紧接着执行 `zentao <module> history <id>` 补齐。需要写备注或查看某条记录的来龙去脉时，先读全历史再回复。裸 ID 简写 `zentao <module> <id>` 等价于 `get`。
+
 ## 通过链接读取或下载附件
 
 把禅道图片地址或附件下载链接直接传给 `zentao file read`。相对链接按当前站点解析，完整链接须匹配所选站点的协议、主机、端口和安装目录。用 `--format=json` 读取时，`data` 是 Base64 编码的文件内容。用 `--output` 下载时，CLI 将原文件保存到指定路径。
