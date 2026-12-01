@@ -100,7 +100,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 
 ## 覆盖范围
 
-开发版本 CLI **0.5.1** / SDK **0.9.3**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
+开发版本 CLI **0.5.1** / SDK **0.9.4**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
 
 <a id="global-options"></a>
 
@@ -111,6 +111,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 | -V, --version | 显示 CLI 版本号 |
 | --format &lt;format&gt; | 输出格式 |
 | --profile &lt;key&gt; | 仅本次命令选择账号（优先于环境凭据） |
+| --prefer-password | 同时提供密码和 Token 时，本次优先用密码获取新 Token |
 | --assistant &lt;value&gt; | 本次操作来源标记；空字符串关闭标记 |
 | --config &lt;file&gt; | 配置文件路径（也支持 ZENTAO_CONFIG_FILE） |
 | --no-input | 禁止浏览器、输入提示和选择菜单 |

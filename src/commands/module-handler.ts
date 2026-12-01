@@ -2,7 +2,7 @@ import type { FileWarning } from 'zentao-api';
 import type { ZentaoClient } from '../api/index.js';
 import { mapSdkError } from '../errors.js';
 import { basename, extname, join } from 'node:path';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import type { ModuleDefinition, Profile, ModuleActionName, UserConfig } from '../types/index.js';
 import { getAction, getModule, getObjectProps } from '../modules/helper.js';
 import { downloadFile } from './file-download.js';

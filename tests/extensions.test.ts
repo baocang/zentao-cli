@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { getModule } from '../src/modules';
+import { getModule } from '../src/modules/helper.js';
 import { applyRegistryExtensions } from '../src/modules/extensions';
 import { normalizeIdLike } from '../src/modules/targets';
 import { parseCliValue } from '../src/modules/cli-input';

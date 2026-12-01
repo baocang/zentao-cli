@@ -5,12 +5,12 @@ import { runCliWithoutAuth } from './helpers.js';
 describe('applyOptionsJson', () => {
     test('uses options JSON as the base and lets explicit CLI values win', () => {
         const result = applyOptionsJson({
-            options: JSON.stringify({ format: 'json', limit: '50', page: '2' }),
+            options: JSON.stringify({ format: 'json', maxItems: '50', page: '2' }),
             format: 'raw',
-            limit: '10',
+            maxItems: '10',
         });
 
-        expect(result).toEqual({ format: 'raw', limit: '10', page: '2' });
+        expect(result).toEqual({ format: 'raw', maxItems: '10', page: '2' });
     });
 
     test('does not let Commander empty array defaults replace JSON values', () => {

@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import type { ZentaoClient } from '../src/api/index.js';
 import { DEFAULT_CONFIG } from '../src/config/defaults.js';
 import { applyRegistryExtensions } from '../src/modules/extensions.js';
-import { getModule } from '../src/modules/index.js';
+import { getModule } from '../src/modules/helper.js';
 import { executeModuleCommand } from '../src/modules/executor.js';
-import { validateToolParams } from '../src/modules/validation.js';
+import { validateActionParams } from '../src/modules/validation.js';
+import { getModuleActionParams } from '../src/modules/helper.js';
 import { getEnvCredentials } from '../src/auth/login.js';
 import { embedCommentImages } from '../src/commands/module-handler.js';
 import { runCliWithoutAuth } from './helpers.js';
@@ -44,19 +45,19 @@ describe('sort expression validation', () => {
 
     test('rejects invalid syntax before any request', async () => {
         await expect(executeModuleCommand(
-            mockClient(), getModule('bug')!, 'list', [], { sort: 'pri > 3' } as never, DEFAULT_CONFIG, { scope: 'products', scopeID: 18 },
+            mockClient(), getModule('bug')!, 'list', { scope: 'products', scopeID: 18 }, { sort: 'pri > 3' } as never, DEFAULT_CONFIG,
         )).rejects.toThrow('无效的排序表达式');
     });
 
     test('rejects a sort field missing from the returned rows', async () => {
         await expect(executeModuleCommand(
-            mockClient(), getModule('bug')!, 'list', [], { sort: 'editedDate:desc' } as never, DEFAULT_CONFIG, { scope: 'products', scopeID: 18 },
+            mockClient(), getModule('bug')!, 'list', { scope: 'products', scopeID: 18 }, { sort: 'editedDate:desc' } as never, DEFAULT_CONFIG,
         )).rejects.toThrow('排序字段');
     });
 
     test('accepts a valid field with direction', async () => {
         const result = await executeModuleCommand(
-            mockClient(), getModule('bug')!, 'list', [], { sort: 'pri:desc' } as never, DEFAULT_CONFIG, { scope: 'products', scopeID: 18 },
+            mockClient(), getModule('bug')!, 'list', { scope: 'products', scopeID: 18 }, { sort: 'pri:desc' } as never, DEFAULT_CONFIG,
         );
         expect(result.isList).toBe(true);
     });
@@ -65,18 +66,18 @@ describe('sort expression validation', () => {
 describe('update payloads reject the comment key (#26 guard)', () => {
     test('bug update with data.comment is refused with a pointer to the comment action', () => {
         const action = getModule('bug')!.actions.find(action => action.name === 'update')!;
-        expect(() => validateToolParams(getModule('bug')!, action, {
+        expect(() => validateActionParams(getModule('bug')!, action, {
             bugID: 1,
             data: { title: 'x', comment: 'hi' },
-        })).toThrow('comment <id>');
+        }, getModuleActionParams('bug', action.name))).toThrow('comment <id>');
     });
 
     test('flat comment param on update is refused too', () => {
         const action = getModule('bug')!.actions.find(action => action.name === 'update')!;
-        expect(() => validateToolParams(getModule('bug')!, action, {
+        expect(() => validateActionParams(getModule('bug')!, action, {
             bugID: 1,
             comment: 'hi',
-        })).toThrow('update 请求不支持 comment 字段');
+        }, getModuleActionParams('bug', action.name))).toThrow('update 请求不支持 comment 字段');
     });
 
     test('auditplan/baseline/weekly updates keep their legitimate comment field', () => {
@@ -85,18 +86,18 @@ describe('update payloads reject the comment key (#26 guard)', () => {
             const action = mod.actions.find(action => action.name === 'update');
             if (!action) continue;
             const idKey = Object.keys(action.pathParams ?? {}).find(key => key.endsWith('ID'))!;
-            expect(() => validateToolParams(mod, action, { [idKey]: 1, data: { comment: 'note' } })).not.toThrow();
+            expect(() => validateActionParams(mod, action, { [idKey]: 1, data: { comment: 'note' } }, getModuleActionParams(name, action.name))).not.toThrow();
         }
     });
 
     test('resolve/close still accept comment alongside status fields', () => {
         const mod = getModule('bug')!;
         const action = mod.actions.find(action => action.name === 'resolve')!;
-        expect(() => validateToolParams(mod, action, {
+        expect(() => validateActionParams(mod, action, {
             bugID: 1,
             resolution: 'fixed',
             comment: 'done',
-        })).not.toThrow();
+        }, getModuleActionParams('bug', action.name))).not.toThrow();
     });
 });
 

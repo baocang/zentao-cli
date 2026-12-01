@@ -48,7 +48,7 @@ export function registerModuleCommands(program: Command): void {
             const options = command.optsWithGlobals() as ModuleActionOptions;
             const params = await prepareCliParams(mod, getAction, normalized, options, {});
             const { client, profile } = await ensureAuth(options);
-            await handleModuleCommand(client, mod, 'get', [], profile, options, params);
+            await handleModuleCommand(client, mod, 'get', params, profile, options);
         });
         resource.command('props').description('返回对象字段定义（离线）').action((_options, command: Command) => {
             showModuleProps(mod, command.optsWithGlobals());
