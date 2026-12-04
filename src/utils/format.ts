@@ -88,10 +88,54 @@ export function formatOutput(
     }
 
     if (!options.isList && data && typeof data === 'object' && !Array.isArray(data)) {
-        return formatList(data as Record<string, unknown>, options.fields);
+        const record = data as Record<string, unknown>;
+        // Embedded action history is rendered as its own compact section; the
+        // raw array must not become one giant JSON key-value line. Explicit
+        // --fields keeps narrow output, JSON/raw still carry the full array.
+        if (!options.fields && Array.isArray(record.actions)) {
+            const { actions, ...rest } = record;
+            const base = formatList(rest, options.fields);
+            const section = formatActionHistorySection(actions);
+            return section ? `${base}\n\n${section}` : base;
+        }
+        return formatList(record, options.fields);
     }
 
     return formatJson(data);
+}
+
+/**
+ * 紧凑渲染随 get 详情内嵌的 actions 数组（操作与评论历史）。
+ * JSON 与 raw 输出仍携带完整数组；文本输出用逐条摘要替代整段 JSON。
+ */
+function formatActionHistorySection(actions: unknown[]): string {
+    const lines = actions.map((entry) => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return '';
+        const record = entry as Record<string, unknown>;
+        const head = [record.date, record.actor, record.action]
+            .filter((value) => typeof value === 'string' && value)
+            .join(' ');
+        if (!head) return '';
+        const comment = typeof record.comment === 'string' ? record.comment.trim() : '';
+        const changes = Array.isArray(record.history)
+            ? record.history.map((item) => {
+                if (!item || typeof item !== 'object') return '';
+                const { field, old, new: newValue } = item as Record<string, unknown>;
+                if (typeof field !== 'string' || !field) return '';
+                const renderSide = (value: unknown) => {
+                    const text = value === null || value === undefined || value === '' ? '' : String(value);
+                    return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+                };
+                const from = renderSide(old);
+                const to = renderSide(newValue);
+                return from || to ? `${field}: ${from || '空'} -> ${to || '空'}` : '';
+            }).filter(Boolean).join('; ')
+            : '';
+        const body = comment ? `${head}: ${comment.replace(/\r?\n/g, '\n  ')}` : head;
+        return changes ? `- ${body}\n  - 变更: ${changes}` : `- ${body}`;
+    }).filter(Boolean);
+    if (lines.length === 0) return '';
+    return `## 备注（操作与评论历史）\n${lines.join('\n')}`;
 }
 
 function formatCellValue(value: unknown): string {

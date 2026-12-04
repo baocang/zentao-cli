@@ -8,8 +8,10 @@
  *   id>`, which fails privilege checks for every non-admin account (403).
  * - Action history is embedded in detail responses as a top-level `actions`
  *   array for bug/story/task/testcase/testtask/feedback/build/release and
- *   productplan. Modules whose detail response lacks it use the
- *   GET /action/ajaxGetList fallback (allowed via action.comment privilege).
+ *   productplan. The detail `get` actions below re-attach that array to the
+ *   extracted object so one request returns the full picture; modules whose
+ *   detail response lacks it use the GET /action/ajaxGetList fallback
+ *   (allowed via action.comment privilege).
  * - Comments are written via POST /actions/comment?objectType=..&objectID=..
  *   (2-segment fallback route to action->comment; returns
  *   {status:'success',data:<actionID>}).
@@ -17,7 +19,7 @@
  *   array-shaped body fields (form::batchData) and, for GET/3-segment paths,
  *   the ID must be duplicated into the query string.
  */
-import { defineModuleActions, extendModuleAction } from 'zentao-api';
+import { defineModuleActions, extendModuleAction, getModuleAction } from 'zentao-api';
 import type { ModuleAction, ModuleActionParam } from '../types/index.js';
 
 /** Edition-matched minimum version for every extension action (mirrors SDK conventions). */
@@ -417,6 +419,40 @@ function addActionHistoryAndComments(): void {
     }
 }
 
+// ──────────────────────────── 6. Embed action history in get results ────────────────────────────
+
+/**
+ * Make detail `get` actions return the object together with the embedded
+ * top-level `actions` array (full operation/comment history) in one request.
+ * The detail HTTP response already carries the array; the SDK's default
+ * string getter drops it, so this patch installs a function getter that
+ * re-attaches it — zero extra HTTP cost. The dedicated `history` action
+ * (actions-only) is a separate definition and stays unchanged; `--fields`
+ * still wins because the SDK applies pick after extraction; raw output
+ * bypasses extraction entirely. Conditional on the server actually sending
+ * `actions`, so responses from servers without the field keep their exact
+ * shape. Must run after addMissingGetActions(), which creates the `get`
+ * action for build/release/testtask.
+ */
+function embedActionHistoryInGets(): void {
+    for (const def of OBJECT_MODULES) {
+        if (!def.detailPath) continue;
+        const current = getModuleAction(def.module, 'get');
+        const objectKey = typeof current?.resultGetter === 'string' ? current.resultGetter : undefined;
+        if (!objectKey) continue;
+        extendModuleAction(def.module, 'get', {
+            resultGetter: (response: unknown) => {
+                const record = (response ?? {}) as Record<string, unknown>;
+                const object = record[objectKey];
+                if (!object || typeof object !== 'object') return object;
+                return Array.isArray(record.actions)
+                    ? { ...(object as Record<string, unknown>), actions: record.actions }
+                    : object;
+            },
+        });
+    }
+}
+
 // ──────────────────────────── Entry ────────────────────────────
 
 let applied = false;
@@ -434,4 +470,5 @@ export function applyRegistryExtensions(): void {
     addMissingGetActions();
     completeCreateUpdateSchemas();
     addActionHistoryAndComments();
+    embedActionHistoryInGets();
 }

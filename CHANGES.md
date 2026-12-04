@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.1-enh.2
+
+### ✨ 新特性 (Feat)
+
+- **get 一次读全正文与备注历史**: bug/story/task/testcase/testtask/feedback/build/release/productplan 的 `get` 现在随对象返回详情响应内嵌的顶层 `actions` 数组（全部操作与备注，同一请求零额外开销）， packaged 技能中"一次读全"的契约自此成立。JSON 输出含完整 `actions`；markdown/table 文本输出将原始数组替换为紧凑的「备注（操作与评论历史）」段落；`--fields` 仍只返回所选字段；`--format=raw` 保持服务端原文；`history` 动作行为不变。其余模块（product/project/execution/program/epic/requirement/ticket）仍按既有方式补一条 `history` 查询；批量 `--ids` 的文本输出不重复渲染 actions（JSON 输出逐目标携带）。
+
 ## 0.5.1-enh.1
 
 基于上游 v0.5.1 基线的增强移植，含一次全量评审修复。

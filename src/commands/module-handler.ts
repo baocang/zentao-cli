@@ -265,11 +265,16 @@ function renderBatchResult(result: BatchResult, format: string, pretty: boolean,
 
     const lines: string[] = [];
     if (includeData && result.data.size) {
-        const rows = Array.from(result.data, ([objectID, { value }]) => (
-            value && typeof value === 'object' && !Array.isArray(value)
-                ? { ...(value as Record<string, unknown>), objectID }
-                : { objectID, value }
-        ));
+        const rows = Array.from(result.data, ([objectID, { value }]) => {
+            if (value && typeof value === 'object' && !Array.isArray(value)) {
+                // Embedded action history stays in the JSON batch output; here
+                // the whole array would collapse into one unusable table cell.
+                const record = { ...(value as Record<string, unknown>) };
+                delete record.actions;
+                return { ...record, objectID };
+            }
+            return { objectID, value };
+        });
         const dataOutput = formatOutput(rows, { format: 'markdown', isList: true });
         if (dataOutput) lines.push(dataOutput);
     }

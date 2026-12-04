@@ -272,7 +272,21 @@ export async function executeModuleCommand(
     }
 
     if (action.type === 'get') {
-        const data = response.data instanceof ArrayBuffer ? Buffer.from(response.data).toString('base64') : response.data ?? {};
+        let data = response.data instanceof ArrayBuffer ? Buffer.from(response.data).toString('base64') : response.data ?? {};
+        // Embedded action history arrives nested inside the detail object.
+        // Convert its comment bodies like the object's own rich-text fields so
+        // converted output matches the `history` command rendering; plain JSON
+        // output keeps raw HTML unless --html-to-markdown is passed.
+        if (convertHtml && data && typeof data === 'object' && !Array.isArray(data)
+            && Array.isArray((data as Record<string, unknown>).actions)) {
+            const record = data as Record<string, unknown>;
+            data = {
+                ...record,
+                actions: (record.actions as unknown[]).map((entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+                    ? convertHtmlFields(entry as Record<string, unknown>)
+                    : entry),
+            };
+        }
         return { action, data, rawResponse: response, resultObjectType: response.resultObjectType, fields, isList: false };
     }
 
