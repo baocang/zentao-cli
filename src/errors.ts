@@ -9,7 +9,7 @@ export const ERROR_CODES = {
     E1001: brandText('必须提供有效的禅道服务地址、用户名和密码或 TOKEN'),
     E1002: brandText('所提供的禅道服务地址 {url} 无法访问'),
     E1003: '当前用户名和密码不正确',
-    E1004: '所提供的 Token 已失效，请提供密码重新登录，或提供新的 TOKEN',
+    E1004: brandText('所提供的 Token 已失效：终端执行 `zentao login` 重新登录，或更新 profile 中的 TOKEN；自动化环境提供 ZENTAO_URL + ZENTAO_ACCOUNT + ZENTAO_PASSWORD 后重试，命令会自动重连一次'),
     E1005: '配置文件损坏或无法读取，请检查 {path}',
     E1006: brandText('未找到可用的用户配置，请执行 `zentao login --web` 在浏览器中登录；终端登录使用 `zentao login --no-browser`'),
     E1007: brandText('指定的用户配置不存在，请通过 `zentao profile list` 查看可用配置'),

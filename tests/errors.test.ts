@@ -174,3 +174,16 @@ test('CLI reports command errors through the root handler', async () => {
     expect(plainError.stdout).toBe('');
     expect(plainError.stderr).toContain('不支持的 agent: unknown-agent');
 });
+
+test('fleet-reported friction surfaces actionable messages offline', async () => {
+    // bug list without a scope names the accepted range forms (cj04 usage history).
+    const scopeError = await runCliWithoutAuth(['bug', 'list']);
+    expect(scopeError.stderr).toContain('E2003');
+    expect(scopeError.stderr).toContain('--product <id>');
+    expect(scopeError.stderr).toContain('--scope products --scope-id');
+
+    // E1004 points at the concrete remedies (relogin, token, env auto-reconnect).
+    const { ERROR_CODES } = await import('../src/errors.js');
+    expect(ERROR_CODES.E1004).toContain('zentao login');
+    expect(ERROR_CODES.E1004).toContain('ZENTAO_ACCOUNT');
+});

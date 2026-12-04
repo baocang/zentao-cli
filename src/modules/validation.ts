@@ -103,7 +103,12 @@ export function validateActionParams(mod: ModuleDefinition, action: ModuleAction
         const value = fromBody ? body[param.name] : params[param.name];
         if (value === undefined) {
             if (param.required && param.defaultValue === undefined && !(param.role === 'body' && autoFill)) {
-                throw new ZentaoError('E2003', { fields: param.name, module: mod.name });
+                // Scope-only list actions reject most agents on first use; name
+                // the accepted range forms right in the error (fleet-reported).
+                const fields = param.name === 'scope'
+                    ? 'scope（查询范围：--product <id>、--project <id>、--execution <id>，或 --scope products --scope-id <id>）'
+                    : param.name;
+                throw new ZentaoError('E2003', { fields, module: mod.name });
             }
             continue;
         }

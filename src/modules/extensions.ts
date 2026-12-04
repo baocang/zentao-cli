@@ -422,6 +422,27 @@ function addActionHistoryAndComments(): void {
 // ──────────────────────────── 6. Embed action history in get results ────────────────────────────
 
 /**
+ * ZenTao 22.5 rejects task create without 预计开始/截止日期 (fleet-reported:
+ * the first submit fails with 『预计开始』不能为空 / 『截止日期』不能为空).
+ * Marking them required surfaces the missing field before any HTTP round trip.
+ */
+function markTaskCreateDatesRequired(): void {
+    extendModuleAction('task', 'create', action => {
+        const required = action.requestBody?.schema.required as string[] | undefined;
+        if (!required) return action;
+        const next = new Set(required);
+        next.add('estStarted');
+        next.add('deadline');
+        return {
+            ...action,
+            requestBody: action.requestBody
+                ? { ...action.requestBody, schema: { ...action.requestBody.schema, required: [...next] } }
+                : action.requestBody,
+        };
+    });
+}
+
+/**
  * Make detail `get` actions return the object together with the embedded
  * top-level `actions` array (full operation/comment history) in one request.
  * The detail HTTP response already carries the array; the SDK's default
@@ -470,5 +491,6 @@ export function applyRegistryExtensions(): void {
     addMissingGetActions();
     completeCreateUpdateSchemas();
     addActionHistoryAndComments();
+    markTaskCreateDatesRequired();
     embedActionHistoryInGets();
 }
