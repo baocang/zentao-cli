@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { canAutoFill, paginationFields, pathIdType } from './contract.js';
+import { canAutoFill, paginationFields, parameterFlag, pathIdType } from './contract.js';
 import type { ModuleAction, ModuleActionParam, ModuleDefinition } from '../types/index.js';
 import { ZentaoError } from '../errors.js';
 import { brandText } from '../brand.js';
@@ -105,9 +105,12 @@ export function validateActionParams(mod: ModuleDefinition, action: ModuleAction
             if (param.required && param.defaultValue === undefined && !(param.role === 'body' && autoFill)) {
                 // Scope-only list actions reject most agents on first use; name
                 // the accepted range forms right in the error (fleet-reported).
+                // Required *ID params (task list 的 executionID) get their flag form.
                 const fields = param.name === 'scope'
                     ? 'scope（查询范围：--product <id>、--project <id>、--execution <id>，或 --scope products --scope-id <id>）'
-                    : param.name;
+                    : param.name.endsWith('ID')
+                        ? `${param.name}（如 ${parameterFlag(param.name)} <id>，或直接作位置参数）`
+                        : param.name;
                 throw new ZentaoError('E2003', { fields, module: mod.name });
             }
             continue;

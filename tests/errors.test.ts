@@ -182,6 +182,11 @@ test('fleet-reported friction surfaces actionable messages offline', async () =>
     expect(scopeError.stderr).toContain('--product <id>');
     expect(scopeError.stderr).toContain('--scope products --scope-id');
 
+    // task list names the flag form of its required executionID (cj07 usage history).
+    const taskError = await runCliWithoutAuth(['task', 'list']);
+    expect(taskError.stderr).toContain('E2003');
+    expect(taskError.stderr).toContain('--execution-id <id>');
+
     // E1004 points at the concrete remedies (relogin, token, env auto-reconnect).
     const { ERROR_CODES } = await import('../src/errors.js');
     expect(ERROR_CODES.E1004).toContain('zentao login');

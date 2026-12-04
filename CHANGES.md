@@ -32,7 +32,7 @@
 - CLI 与 MCP 的逐 ID 批量执行合并为共享 runner（顺序执行、fail-fast 跳过计数、逐项错误捕获），三处复制粘贴的 E1004 重试合并为 `withReauth`。
 
 - **E1004 指路具体做法**: Token 失效的错误信息给出可执行路径（`zentao login` 重新登录、更新 TOKEN，或自动化环境提供 ZENTAO_URL + ZENTAO_ACCOUNT + ZENTAO_PASSWORD 触发自动重连）——只读 profile 的 Token 失效是机队最高频的放弃原因。
-- **缺少查询范围的报错直接给出范围写法**: `bug list` 这类按范围查询的列表缺少 scope 时，错误信息列出 `--product <id>`、`--scope products --scope-id <id>` 等全部合法形式，不再只说"缺少必要参数"。
+- **缺少查询范围的报错直接给出范围写法**: `bug list` 这类按范围查询的列表缺少 scope 时，错误信息列出 `--product <id>`、`--scope products --scope-id <id>` 等全部合法形式；`task list` 缺少 executionID 时同样给出 `--execution-id <id>` 的写法（机队两台机器都栽在"报错不指路"上），不再只说"缺少必要参数"。
 - **task create 缺日期前置报错**: 禅道 22.5 要求预计开始与截止日期（机队实测首次提交被服务端拒绝），CLI 现在把两个字段标记为必填，缺省在发送前即报出字段名。
 
 ### 🤸 技能更新（Skill）
