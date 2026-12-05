@@ -63,6 +63,8 @@ zentao doc my-docs --space-id 1 --lib-id 2
 
 读取需求（story/epic/requirement）、任务、Bug 等对象时，在同一个操作里把正文和讨论一次取全，不要只读字段就作答：详情响应已内嵌顶层 `actions` 数组（bug/story/task/testcase/testtask/feedback/build/release/productplan），即该对象的全部操作历史与备注；详情不含历史的模块（product/project/execution/program/epic/requirement/ticket）紧接着补一条 `zentao product history <id>` 这样的历史查询。需要写备注或查看某条记录的来龙去脉时，先读全历史再回复。裸 ID 简写如 `zentao bug <id>` 等价于 `get`。
 
+多步工作流（查当日指派、Bug 交付收尾、只读批量分析、凭据卫生）见 [工作流配方](references/workflows.md)；配方里的命令链是机队真实任务沉淀，先按配方走再按需调整。
+
 ## 通过链接读取或下载附件
 
 把禅道图片地址或附件下载链接直接传给 `zentao file read`。相对链接按当前站点解析，完整链接须匹配所选站点的协议、主机、端口和安装目录。用 `--format=json` 读取时，`data` 是 Base64 编码的文件内容。用 `--output` 下载时，CLI 将原文件保存到指定路径。
