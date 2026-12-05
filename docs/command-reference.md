@@ -100,7 +100,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 
 ## 覆盖范围
 
-开发版本 CLI **0.5.1-enh.1** / SDK **0.9.4**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
+开发版本 CLI **0.5.1-enh.2** / SDK **0.9.4**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
 
 <a id="global-options"></a>
 
@@ -165,7 +165,8 @@ Usage: zentao login [options]
 Options:
   -s, --server <url>         禅道服务地址
   -u, --user <account>       用户名
-  -p, --password <password>  密码
+  -p, --password <password>  密码（会留在 shell 历史；优先交互输入或 --password-stdin）
+  --password-stdin           从标准输入读取密码，避免进入 shell 历史与进程列表
   -t, --token <token>        Token
   --use-env                  强制使用环境变量登录
   --web                      通过本机浏览器页面登录
@@ -241,7 +242,8 @@ Usage: zentao auth login [options]
 Options:
   -s, --server <url>         禅道服务地址
   -u, --user <account>       用户名
-  -p, --password <password>  密码
+  -p, --password <password>  密码（会留在 shell 历史；优先交互输入或 --password-stdin）
+  --password-stdin           从标准输入读取密码，避免进入 shell 历史与进程列表
   -t, --token <token>        Token
   --use-env                  强制使用环境变量登录
   --web                      通过本机浏览器页面登录
@@ -6132,8 +6134,8 @@ Options:
   --execution-id <value>   所属执行（必填）
   --type <value>           任务类型
   --assigned-to <value>    指派给
-  --est-started <value>    预计开始
-  --data-deadline <value>  截止日期
+  --est-started <value>    预计开始（必填）
+  --data-deadline <value>  截止日期（必填）
   --pri <value>            优先级
   --estimate <value>       预计工时
   --module <value>         所属模块
@@ -6160,8 +6162,8 @@ Options:
 | --execution-id | executionID | body | integer | 是 | — | 所属执行<br>{"format":"int32"} |
 | --type | type | body | string | 否 | — | 任务类型<br>{} |
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
-| --est-started | estStarted | body | string | 否 | — | 预计开始<br>{} |
-| --data-deadline | deadline | body | string | 否 | — | 截止日期<br>{} |
+| --est-started | estStarted | body | string | 是 | — | 预计开始<br>{} |
+| --data-deadline | deadline | body | string | 是 | — | 截止日期<br>{} |
 | --pri | pri | body | integer | 否 | — | 优先级<br>{"format":"int32"} |
 | --estimate | estimate | body | number | 否 | — | 预计工时<br>{"format":"float"} |
 | --module | module | body | integer | 否 | — | 所属模块<br>{"format":"int32"} |
