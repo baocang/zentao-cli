@@ -42,7 +42,13 @@ export async function login(
     try {
         token = await attempt.login(account, password);
     } catch (error) {
-        throw mapSdkError(error);
+        const mapped = mapSdkError(error);
+        // Network failures carry no server context; the caller's serverUrl is
+        // the only source for the E1002 message, which otherwise renders empty.
+        if (mapped instanceof ZentaoError && mapped.code === '1002') {
+            throw new ZentaoError('E1002', { url: serverUrl }, mapped.details);
+        }
+        throw mapped;
     }
 
     let user: Record<string, unknown> | undefined;
