@@ -26,7 +26,7 @@ export const ERROR_CODES = {
     E2003: brandText('缺少必要参数 {fields}，请通过 `zentao {module} --help` 查看必要参数'),
     E2004: '{field} 参数值 {value} 无效，请检查参数格式是否正确',
     E2005: brandText('不支持的操作，请通过 `zentao {module} --help` 查看支持的操作'),
-    E2006: '当前用户没有权限执行此操作',
+    E2006: brandText('当前用户没有权限执行此操作{module}；请确认账号对目标对象及其所属产品/项目有访问权限'),
     E2007: '`--data` 参数中的 JSON 数据格式无效',
     E2008: brandText('禅道服务端返回错误（Url：{url}，Status：{status}），请查看详细错误信息：{serverResponse}'),
     E2009: '选项 {option} 的值无效，{reason}',
@@ -149,7 +149,14 @@ export function mapSdkError(error: unknown, keepRawReceipt = false): unknown {
             const status = Number(d.status);
             const url = typeof d.url === 'string' ? d.url : '';
             if (status === 401) return new ZentaoError('E1004', undefined, details);
-            if (status === 403) return new ZentaoError('E2006', undefined, details);
+            if (status === 403) {
+                // 403 is usually object-visibility scope (fleet data: 73+ hits in
+                // one month on cj04/cj05); name the object type from the URL so
+                // agents stop guessing whether it is auth, privileges or scope.
+                const collection = url.match(/\/api\.php\/v2\/([a-z]+)/i)?.[1] ?? '';
+                const module = collection ? collection.replace(/s$/, '') : '';
+                return new ZentaoError('E2006', { module: module ? `（${module}）` : '' }, details);
+            }
             if (status === 404) return new ZentaoError('E2002', { object: url }, details);
             return new ZentaoError('E2008', {
                 url,
