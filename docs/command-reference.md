@@ -100,7 +100,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 
 ## 覆盖范围
 
-开发版本 CLI **0.5.1-enh.2** / SDK **0.9.7**，15 个内置一级命令、43 个模块、418 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
+开发版本 CLI **0.5.3-enh.1** / SDK **0.9.7**，15 个内置一级命令、43 个模块、418 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
 
 <a id="global-options"></a>
 
@@ -3362,7 +3362,8 @@ Commands:
   close [options] [target]          关闭需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   submit-review [options] [target]  提交研发需求评审（最低版本：22.0 / biz13.0 / max8.0 /
                                     ipd5.0）
-  review [options] [target]         需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  review [options] [target]         评审研发需求（最低版本：22.7 / biz13.7 / max8.7 /
+                                    ipd5.7）
   get-grades [options]              获取需求层级选项（最低版本：22.5 / biz13.5 / max8.5 /
                                     ipd5.5）
   history [options] [target]        获取需求历史记录（最低版本：22.0 / biz13.0 / max8.0 /
@@ -3870,35 +3871,45 @@ Options:
 ```text
 Usage: zentao story review [options] [target]
 
-需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+评审研发需求（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
 
 Arguments:
-  target                   单个 storyID；也可使用命名参数
+  target                     单个 storyID；也可使用命名参数
 
 Options:
-  --story-id <value>       story ID（必填）
-  --assigned-to <value>    指派给
-  --result <value>         评审结果（必填）
-  --reviewed-date <value>  评审时间（必填）
-  --comment <value>        备注（必填）
-  --data <json|@file|@->   JSON 对象、文件或显式标准输入
-  --options <json>         CLI 调用选项（JSON 对象；显式命令行参数优先）
-  --ids <ids>              批量目标 ID，逗号分隔并去重
-  --batch-fail-fast        失败后跳过剩余目标
-  -h, --help               显示命令帮助
+  --story-id <value>         研发需求 ID（必填）
+  --result <value>           评审结论（必填）
+  --assigned-to <value>      指派人账号
+  --pri <value>              优先级
+  --estimate <value>         预计工时
+  --reviewed-date <value>    评审时间，默认使用客户端当前本地时间（YYYY-MM-DD HH:mm:ss）
+  --closed-reason <value>    拒绝原因，result 为 reject 时必填
+  --duplicate-story <value>  重复的需求 ID，closedReason 为 duplicate 时必填
+  --comment <value>          评审意见
+  --data <json|@file|@->     JSON 对象、文件或显式标准输入
+  --options <json>           CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>                批量目标 ID，逗号分隔并去重
+  --batch-fail-fast          失败后跳过剩余目标
+  -h, --help                 显示命令帮助
 ```
 
-最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
+最低版本：22.7 / biz13.7 / max8.7 / ipd5.7。
+
+记录当前账号的评审结论。省略指派人、优先级或预计工时时，SDK 读取一次需求详情，保留缺省字段的现值。多人评审后可用 story/get 查询最终状态。
 
 能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
-| --story-id | storyID | path | integer | 是 | — | story ID<br>{} |
-| --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
-| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
-| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
-| --comment | comment | body | string | 是 | — | 备注<br>{} |
+| --story-id | storyID | path | integer | 是 | — | 研发需求 ID<br>{} |
+| --result | result | body | string | 是 | — | 评审结论<br>{"options":[{"value":"pass","label":"通过"},{"value":"clarify","label":"有待明确"},{"value":"reject","label":"拒绝首版需求"},{"value":"revert","label":"撤销变更"}]} |
+| --assigned-to | assignedTo | body | string | 否 | — | 指派人账号<br>{} |
+| --pri | pri | body | integer | 否 | — | 优先级<br>{} |
+| --estimate | estimate | body | number | 否 | — | 预计工时<br>{} |
+| --reviewed-date | reviewedDate | body | string | 否 | — | 评审时间，默认使用客户端当前本地时间（YYYY-MM-DD HH:mm:ss）<br>{} |
+| --closed-reason | closedReason | body | string | 否 | — | 拒绝原因，result 为 reject 时必填<br>{} |
+| --duplicate-story | duplicateStory | body | integer | 否 | — | 重复的需求 ID，closedReason 为 duplicate 时必填<br>{} |
+| --comment | comment | body | string | 否 | — | 评审意见<br>{} |
 
 <a id="action-story-get-grades"></a>
 
@@ -4387,19 +4398,23 @@ Usage: zentao epic review [options] [target]
 业务需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Arguments:
-  target                   单个 storyID；也可使用命名参数
+  target                     单个 storyID；也可使用命名参数
 
 Options:
-  --story-id <value>       epic ID（必填）
-  --assigned-to <value>    指派给
-  --result <value>         评审结果（必填）
-  --reviewed-date <value>  评审时间（必填）
-  --comment <value>        备注（必填）
-  --data <json|@file|@->   JSON 对象、文件或显式标准输入
-  --options <json>         CLI 调用选项（JSON 对象；显式命令行参数优先）
-  --ids <ids>              批量目标 ID，逗号分隔并去重
-  --batch-fail-fast        失败后跳过剩余目标
-  -h, --help               显示命令帮助
+  --story-id <value>         epic ID（必填）
+  --assigned-to <value>      指派给
+  --result <value>           评审结果（必填）
+  --pri <value>              优先级
+  --estimate <value>         预计工时
+  --reviewed-date <value>    评审时间
+  --closed-reason <value>    关闭原因
+  --duplicate-story <value>  重复需求 ID
+  --comment <value>          备注
+  --data <json|@file|@->     JSON 对象、文件或显式标准输入
+  --options <json>           CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>                批量目标 ID，逗号分隔并去重
+  --batch-fail-fast          失败后跳过剩余目标
+  -h, --help                 显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -4410,9 +4425,13 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --story-id | storyID | path | integer | 是 | — | epic ID<br>{} |
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
-| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
-| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
-| --comment | comment | body | string | 是 | — | 备注<br>{} |
+| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"clarify","label":"有待明确"},{"value":"reject","label":"拒绝首版需求"},{"value":"revert","label":"撤销变更"}]} |
+| --pri | pri | body | number | 否 | — | 优先级<br>{} |
+| --estimate | estimate | body | number | 否 | — | 预计工时<br>{} |
+| --reviewed-date | reviewedDate | body | string | 否 | — | 评审时间<br>{} |
+| --closed-reason | closedReason | body | string | 否 | — | 关闭原因<br>{} |
+| --duplicate-story | duplicateStory | body | number | 否 | — | 重复需求 ID<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
 
 <a id="action-epic-history"></a>
 
@@ -4871,19 +4890,23 @@ Usage: zentao requirement review [options] [target]
 用户需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Arguments:
-  target                   单个 storyID；也可使用命名参数
+  target                     单个 storyID；也可使用命名参数
 
 Options:
-  --story-id <value>       requirement ID（必填）
-  --assigned-to <value>    指派给
-  --result <value>         评审结果（必填）
-  --reviewed-date <value>  评审时间（必填）
-  --comment <value>        备注（必填）
-  --data <json|@file|@->   JSON 对象、文件或显式标准输入
-  --options <json>         CLI 调用选项（JSON 对象；显式命令行参数优先）
-  --ids <ids>              批量目标 ID，逗号分隔并去重
-  --batch-fail-fast        失败后跳过剩余目标
-  -h, --help               显示命令帮助
+  --story-id <value>         requirement ID（必填）
+  --assigned-to <value>      指派给
+  --result <value>           评审结果（必填）
+  --pri <value>              优先级
+  --estimate <value>         预计工时
+  --reviewed-date <value>    评审时间
+  --closed-reason <value>    关闭原因
+  --duplicate-story <value>  重复需求 ID
+  --comment <value>          备注
+  --data <json|@file|@->     JSON 对象、文件或显式标准输入
+  --options <json>           CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>                批量目标 ID，逗号分隔并去重
+  --batch-fail-fast          失败后跳过剩余目标
+  -h, --help                 显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -4894,9 +4917,13 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --story-id | storyID | path | integer | 是 | — | requirement ID<br>{} |
 | --assigned-to | assignedTo | body | string | 否 | — | 指派给<br>{} |
-| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
-| --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
-| --comment | comment | body | string | 是 | — | 备注<br>{} |
+| --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"clarify","label":"有待明确"},{"value":"reject","label":"拒绝首版需求"},{"value":"revert","label":"撤销变更"}]} |
+| --pri | pri | body | number | 否 | — | 优先级<br>{} |
+| --estimate | estimate | body | number | 否 | — | 预计工时<br>{} |
+| --reviewed-date | reviewedDate | body | string | 否 | — | 评审时间<br>{} |
+| --closed-reason | closedReason | body | string | 否 | — | 关闭原因<br>{} |
+| --duplicate-story | duplicateStory | body | number | 否 | — | 重复需求 ID<br>{} |
+| --comment | comment | body | string | 否 | — | 备注<br>{} |
 
 <a id="action-requirement-history"></a>
 
