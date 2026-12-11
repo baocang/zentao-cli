@@ -23,12 +23,15 @@
 ## 3. 全量验证（全部通过才算完成）
 
 ```bash
+bun scripts/verify-registry-parity.ts   # 注册表平价：SDK 动作零删除/零非法变更，增强清单齐全
 bunx tsc --noEmit
 bun test
 bun run scripts/generate-command-reference.ts   # 重生成并 --check
 bun run build
 node bin/zentao.js -V
 ```
+
+`verify-registry-parity` 失败时的读法：`REMOVED` = 我们的扩展删了官方动作（必须修）；`MUTATED` 出现白名单之外的键 = 我们的代码在覆盖官方实现（按"官方为准"撤销或改用 extendModuleAction 增强且入白名单并写明理由）；`LOST enhancements` = 同步丢了我们的功能（从备份分支找回）。
 
 任何失败先修根因（upstream 重构导致我们的叠加失效是常见原因：签名变更、改名、文件移动——以 upstream 新签名为准适配我们的调用）。
 
