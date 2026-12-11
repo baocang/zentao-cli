@@ -75,10 +75,13 @@ const COMMENT_FIELD: Record<string, PropertyDef> = {
     comment: { type: 'string', description: '备注' },
 };
 
+// Mirrors the SDK-native story review vocabulary so UR/SR reviews accept the
+// same result values as official story reviews.
 const REVIEW_RESULT_OPTIONS = [
     { value: 'pass', label: '通过' },
-    { value: 'reject', label: '拒绝' },
-    { value: 'clarify', label: '需澄清' },
+    { value: 'clarify', label: '有待明确' },
+    { value: 'reject', label: '拒绝首版需求' },
+    { value: 'revert', label: '撤销变更' },
 ];
 
 // ──────────────────────────── 1. Missing workflow actions ────────────────────────────

@@ -49,6 +49,7 @@
 
 - **E2006 指明对象类型与排查方向**: 无权限错误不再只有一句"当前用户没有权限执行此操作"，现在带上对象类型（从请求路径解析，如 `（bug）`）并提示检查账号对目标对象及其所属产品/项目的可见范围——机队 12 月会话中无权限错误高达 85 次，是最耗排查时间的错误。
 
+- **epic/requirement 评审结果枚举对齐官方**: 与 SDK story review 一致的四值枚举（pass/clarify/reject/revert），标签同步官方措辞。
 - **story review 回归官方实现**: SDK 0.9.7 起官方自带 `story review`（仅 `result` 必填，autoFill 自动保留未指定字段），撤销本 fork 此前的自定义覆盖，避免限制官方能力；`epic`/`requirement`（官方未定义）保留本 fork 扩展并对齐官方字段形状。
 
 ### 🤸 技能更新（Skill）
