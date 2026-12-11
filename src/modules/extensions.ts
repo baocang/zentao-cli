@@ -114,27 +114,31 @@ function addMissingWorkflowActions(): void {
         }),
     ]);
 
-    // story-family review (epic/requirement are UR/SR variants stored as stories)
+    // epic/requirement review (UR/SR variants stored as stories). Since SDK
+    // 0.9.7 `story` ships a native review action (required: result only, with
+    // autoFill) — upstream wins there, so this extension covers only the
+    // modules the SDK does not define, mirroring the official schema.
     const storyLikeModules: Array<{ module: string; idKey: string; displayPrefix: string }> = [
-        { module: 'story', idKey: 'storyID', displayPrefix: '需求' },
         { module: 'epic', idKey: 'storyID', displayPrefix: '业务需求' },
         { module: 'requirement', idKey: 'storyID', displayPrefix: '用户需求' },
     ];
     for (const { module, idKey, displayPrefix } of storyLikeModules) {
         // ZenTao stores epic/requirement as stories, but their REST collections
-        // stay /epics/ and /requirements/; only story itself uses /stories/.
-        const extra = {
-            properties: {
-                assignedTo: { type: 'string', description: '指派给' },
-                result: { type: 'string', description: '评审结果', options: REVIEW_RESULT_OPTIONS },
-                reviewedDate: { type: 'string', description: '评审时间' },
-                comment: { type: 'string', description: '备注' },
-            },
-            required: ['result', 'reviewedDate', 'comment'],
-            ...(module === 'story' ? { pathCollection: 'stories' } : {}),
-        };
+        // stay /epics/ and /requirements/.
         defineModuleActions(module, [
-            workflowAction(module, 'review', `${displayPrefix}评审`, idKey, extra),
+            workflowAction(module, 'review', `${displayPrefix}评审`, idKey, {
+                properties: {
+                    assignedTo: { type: 'string', description: '指派给' },
+                    result: { type: 'string', description: '评审结果', options: REVIEW_RESULT_OPTIONS },
+                    pri: { type: 'number', description: '优先级' },
+                    estimate: { type: 'number', description: '预计工时' },
+                    reviewedDate: { type: 'string', description: '评审时间' },
+                    closedReason: { type: 'string', description: '关闭原因' },
+                    duplicateStory: { type: 'number', description: '重复需求 ID' },
+                    comment: { type: 'string', description: '备注' },
+                },
+                required: ['result'],
+            }),
         ]);
     }
 

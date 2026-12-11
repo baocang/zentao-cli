@@ -138,10 +138,15 @@ describe('registry extensions (workflow actions)', () => {
     });
 
     test('story/epic/requirement review exists', () => {
-        // epic/requirement are stored as stories; the REST collection is /stories/.
-        for (const [name, collection] of [['story', 'stories'], ['epic', 'epics'], ['requirement', 'requirements']] as const) {
+        // story review is SDK-native since 0.9.7 (required: result only, autoFill);
+        // our extension covers only epic/requirement, mirroring the official schema.
+        const native = getModule('story')!.actions.find(action => action.name === 'review');
+        expect(native?.path).toBe('/stories/{storyID}/review');
+        expect(native?.requestBody?.schema.required).toEqual(['result']);
+        for (const [name, collection] of [['epic', 'epics'], ['requirement', 'requirements']] as const) {
             const review = getModule(name)!.actions.find(action => action.name === 'review');
             expect(review?.path).toBe(`/${collection}/{storyID}/review`);
+            expect(review?.requestBody?.schema.required).toEqual(['result']);
         }
     });
 
