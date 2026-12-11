@@ -1,5 +1,15 @@
 # Changes
 
+## 0.5.2 / 0.5.3（上游，已随本次同步并入）
+
+以下为上游 v0.5.2、v0.5.3 的官方变更，本分支已全部吸收（zentao-api 0.9.7；43 模块 / 418 动作，含我方扩展）：
+
+- ✨ 研发需求送审与评审结论（`story submit-review` / `story review`）；`testtask link-case` / `batch-assign`；任务同项目内移动（显式指定 `execution` 才发送目标执行 ID）。
+- ✨ 产品工作流选择（zentao-api 0.9.6），技能文档同步工作流选择说明。
+- 🐛 `baseline` 的 `--version` 参数改为 `--data-version`；MCP 业务工具错误保留 SDK 写入状态 `writeOutcome`。
+- 🚀 `zentao mcp serve` 服务名 `zentao-remote` 改为 `zentao-mcp`。
+- 其余为上游测试、文档与依赖同步。
+
 ## 0.5.1-enh.2
 
 ### ✨ 新特性 (Feat)

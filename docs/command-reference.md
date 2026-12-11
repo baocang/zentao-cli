@@ -100,7 +100,7 @@ MCP 保留 structuredContent/outputSchema 与执行时策略检查。知识 POST
 
 ## 覆盖范围
 
-开发版本 CLI **0.5.1-enh.2** / SDK **0.9.4**，15 个内置一级命令、43 个模块、414 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
+开发版本 CLI **0.5.1-enh.2** / SDK **0.9.7**，15 个内置一级命令、43 个模块、418 个业务动作。数量、参数和实际 Commander 命令来自同一注册表。
 
 <a id="global-options"></a>
 
@@ -1337,23 +1337,27 @@ Usage: zentao product create [options]
 创建产品（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
 
 Options:
-  --name <value>          产品名称（必填）
-  --program <value>       所属项目集
-  --line <value>          所属产品线
-  --type <value>          类型(normal 正常 | branch 多分支 | platform 多平台)
-  --po <value>            产品负责人
-  --reviewer <value>      评审人
-  --desc <value>          产品描述 (HTML)
-  --qd <value>            测试负责人
-  --rd <value>            发布负责人
-  --acl <value>           访问控制(open 公开 | private 私有)
-  --uid <value>           预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
-                          biz14.0 / max9.0 / ipd6.0 或更新版本。
-  --data <json|@file|@->  JSON 对象、文件或显式标准输入
-  --options <json>        CLI 调用选项（JSON 对象；显式命令行参数优先）
-  --markdown [fields]     将 Markdown 转为 HTML。可选 desc，多个字段用逗号分隔，省略时转换本次提供的全部 HTML
-                          字段
-  -h, --help              显示命令帮助
+  --name <value>            产品名称（必填）
+  --program <value>         所属项目集
+  --line <value>            所属产品线
+  --workflow-group <value>  产品流程 ID，站点要求选择流程时必填。调用 workflowgroup/productOptions
+                            获取可选流程，传入选中项的 id。MCP 默认使用
+                            zentao_workflowgroup（action=productOptions），底层接口为
+                            GET /workflowgroups/product。
+  --type <value>            类型(normal 正常 | branch 多分支 | platform 多平台)
+  --po <value>              产品负责人
+  --reviewer <value>        评审人
+  --desc <value>            产品描述 (HTML)
+  --qd <value>              测试负责人
+  --rd <value>              发布负责人
+  --acl <value>             访问控制(open 公开 | private 私有)
+  --uid <value>             预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
+                            biz14.0 / max9.0 / ipd6.0 或更新版本。
+  --data <json|@file|@->    JSON 对象、文件或显式标准输入
+  --options <json>          CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --markdown [fields]       将 Markdown 转为 HTML。可选 desc，多个字段用逗号分隔，省略时转换本次提供的全部
+                            HTML 字段
+  -h, --help                显示命令帮助
 ```
 
 最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
@@ -1365,6 +1369,7 @@ Options:
 | --name | name | body | string | 是 | — | 产品名称<br>{} |
 | --program | program | body | integer | 否 | — | 所属项目集<br>{"format":"int32"} |
 | --line | line | body | integer | 否 | — | 所属产品线<br>{"format":"int32"} |
+| --workflow-group | workflowGroup | body | integer | 否 | — | 产品流程 ID，站点要求选择流程时必填。调用 workflowgroup/productOptions 获取可选流程，传入选中项的 id。MCP 默认使用 zentao_workflowgroup（action=productOptions），底层接口为 GET /workflowgroups/product。<br>{"format":"int32"} |
 | --type | type | body | string | 否 | — | 类型(normal 正常 \| branch 多分支 \| platform 多平台)<br>{} |
 | --po | PO | body | string | 否 | — | 产品负责人<br>{} |
 | --reviewer | reviewer | body | array | 否 | — | 评审人<br>{"items":{"type":"string"}} |
@@ -3355,9 +3360,11 @@ Commands:
   activate [options] [target]       激活需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   change [options] [target]         变更需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   close [options] [target]          关闭需求（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  submit-review [options] [target]  提交研发需求评审（最低版本：22.0 / biz13.0 / max8.0 /
+                                    ipd5.0）
+  review [options] [target]         需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   get-grades [options]              获取需求层级选项（最低版本：22.5 / biz13.5 / max8.5 /
                                     ipd5.5）
-  review [options] [target]         需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
   history [options] [target]        获取需求历史记录（最低版本：22.0 / biz13.0 / max8.0 /
                                     ipd5.0）
   comment [options] [target]        添加需求备注（最低版本：22.0 / biz13.0 / max8.0 /
@@ -3823,35 +3830,38 @@ Options:
 | --closed-reason | closedReason | body | string | 是 | — | 关闭原因(done 已完成 \| subdivided 已拆分 \| duplicate 重复 \| postponed 延期 \| willnotdo 不做 \| cancel 已取消 \| bydesign 设计如此)<br>{} |
 | --comment | comment | body | string | 否 | — | 备注<br>{} |
 
-<a id="action-story-get-grades"></a>
+<a id="action-story-submit-review"></a>
 
-## zentao story get-grades
+## zentao story submit-review
 
 ```text
-Usage: zentao story get-grades [options]
+Usage: zentao story submit-review [options] [target]
 
-获取需求层级选项（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
+提交研发需求评审（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+
+Arguments:
+  target                  单个 storyID；也可使用命名参数
 
 Options:
-  --options <json>          CLI 调用选项（JSON 对象；显式命令行参数优先）
-  --fields <fields>         返回字段，逗号分隔
-  --html-to-markdown        显式将富文本字段转换为 Markdown
-  --max-items <number>      整次命令最多返回条数
-  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
-  --search <keywords>       当前获取范围内搜索
-  --search-fields <fields>  本地搜索字段
-  --sort <expr>             当前获取范围内排序，如 id:asc
-  -h, --help                显示命令帮助
+  --story-id <value>      研发需求 ID（必填）
+  --reviewer <value>      评审人账号列表（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --options <json>        CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
 ```
 
-最低版本：22.5 / biz13.5 / max8.5 / ipd5.5。
+最低版本：22.0 / biz13.0 / max8.0 / ipd5.0。
 
-返回对象类型为 `storygrade`。
+将需求交给指定评审人。重新送审会替换当前版本的评审记录。
 
-能力：只读；批量：不支持；分页：不支持；本地文件：否。
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
 
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
+| --story-id | storyID | path | integer | 是 | — | 研发需求 ID<br>{} |
+| --reviewer | reviewer | body | array | 是 | — | 评审人账号列表<br>{"minItems":1,"items":{"type":"string"}} |
 
 <a id="action-story-review"></a>
 
@@ -3889,6 +3899,36 @@ Options:
 | --result | result | body | string | 是 | — | 评审结果<br>{"options":[{"value":"pass","label":"通过"},{"value":"reject","label":"拒绝"},{"value":"clarify","label":"需澄清"}]} |
 | --reviewed-date | reviewedDate | body | string | 是 | — | 评审时间<br>{} |
 | --comment | comment | body | string | 是 | — | 备注<br>{} |
+
+<a id="action-story-get-grades"></a>
+
+## zentao story get-grades
+
+```text
+Usage: zentao story get-grades [options]
+
+获取需求层级选项（最低版本：22.5 / biz13.5 / max8.5 / ipd5.5）
+
+Options:
+  --options <json>          CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.5 / biz13.5 / max8.5 / ipd5.5。
+
+返回对象类型为 `storygrade`。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
 
 <a id="action-story-history"></a>
 
@@ -6226,6 +6266,7 @@ Options:
   --module <value>         所属模块
   --story <value>          相关需求
   --desc <value>           任务描述 (HTML)
+  --execution <value>      目标执行 ID。目标执行须与任务同项目，且当前用户可访问原执行和目标执行。
   --parent <value>         父任务
   --uid <value>            预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 /
                            biz14.0 / max9.0 / ipd6.0 或更新版本。
@@ -6257,6 +6298,7 @@ Options:
 | --module | module | body | integer | 否 | — | 所属模块<br>{"format":"int32"} |
 | --story | story | body | integer | 否 | — | 相关需求<br>{"format":"int32"} |
 | --desc | desc | body | string | 否 | — | 任务描述 (HTML)<br>{} |
+| --execution | execution | body | integer | 否 | — | 目标执行 ID。目标执行须与任务同项目，且当前用户可访问原执行和目标执行。<br>{"format":"int32"} |
 | --parent | parent | body | integer | 否 | — | 父任务<br>{"format":"int32"} |
 | --uid | uid | body | string | 否 | — | 预上传图片的批次标识。使用上传时的 Token 和 uid 保存单个对象以绑定图片。需 23.0 / biz14.0 / max9.0 / ipd6.0 或更新版本。<br>{} |
 
@@ -9327,21 +9369,28 @@ Usage: zentao testtask [options] [command] [target]
 测试单
 
 Arguments:
-  target                      对象 ID 简写，等价于 zentao testtask get <target>
+  target                           对象 ID 简写，等价于 zentao testtask get <target>
 
 Options:
-  -h, --help                  显示命令帮助
+  -h, --help                       显示命令帮助
 
 Commands:
-  props                       返回对象字段定义（离线）
-  list [options]              获取测试单列表，支持获取产品/项目/执行下的测试单（最低版本：22.0 / biz13.0 /
-                              max8.0 / ipd5.0）
-  create [options]            创建测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  update [options] [target]   修改测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  delete [options] [target]   删除测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  get [options] [target]      获取测试单详情（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  history [options] [target]  获取测试单历史记录（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
-  comment [options] [target]  添加测试单备注（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  props                            返回对象字段定义（离线）
+  list [options]                   获取测试单列表，支持获取产品/项目/执行下的测试单（最低版本：22.0 / biz13.0
+                                   / max8.0 / ipd5.0）
+  create [options]                 创建测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  update [options] [target]        修改测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  delete [options] [target]        删除测试单（最低版本：22.0 / biz13.0 / max8.0 / ipd5.0）
+  link-case [options] [target]     测试单关联用例（最低版本：22.2 / biz13.2 / max8.2 /
+                                   ipd5.2）
+  batch-assign [options] [target]  指派测试单用例执行人（最低版本：22.2 / biz13.2 / max8.2 /
+                                   ipd5.2）
+  get [options] [target]           获取测试单详情（最低版本：22.0 / biz13.0 / max8.0 /
+                                   ipd5.0）
+  history [options] [target]       获取测试单历史记录（最低版本：22.0 / biz13.0 / max8.0 /
+                                   ipd5.0）
+  comment [options] [target]       添加测试单备注（最低版本：22.0 / biz13.0 / max8.0 /
+                                   ipd5.0）
 ```
 
 <a id="action-testtask-list"></a>
@@ -9520,6 +9569,76 @@ Options:
 | 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- | --- | --- | --- |
 | --testtask-id | testtaskID | path | integer | 是 | — | 测试单ID<br>{} |
+
+<a id="action-testtask-link-case"></a>
+
+## zentao testtask link-case
+
+```text
+Usage: zentao testtask link-case [options] [target]
+
+测试单关联用例（最低版本：22.2 / biz13.2 / max8.2 / ipd5.2）
+
+Arguments:
+  target                  单个 testtaskID；也可使用命名参数
+
+Options:
+  --testtask-id <value>   测试单 ID（必填）
+  --case <value>          待关联的用例 ID 数组（必填）
+  --data-version <value>  对应的用例版本号，长度和顺序须与 case 一致（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --options <json>        CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.2 / biz13.2 / max8.2 / ipd5.2。
+
+按顺序配对用例 ID 和版本号。仅提交尚未关联的用例，重复关联会重建执行记录并重置指派人。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --testtask-id | testtaskID | path | integer | 是 | — | 测试单 ID<br>{} |
+| --case | case | body | array | 是 | — | 待关联的用例 ID 数组<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
+| --data-version | version | body | array | 是 | — | 对应的用例版本号，长度和顺序须与 case 一致<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
+
+<a id="action-testtask-batch-assign"></a>
+
+## zentao testtask batch-assign
+
+```text
+Usage: zentao testtask batch-assign [options] [target]
+
+指派测试单用例执行人（最低版本：22.2 / biz13.2 / max8.2 / ipd5.2）
+
+Arguments:
+  target                  单个 testtaskID；也可使用命名参数
+
+Options:
+  --testtask-id <value>   测试单 ID（必填）
+  --case-id-list <value>  本测试单已关联的用例 ID 数组（必填）
+  --assigned-to <value>   执行人账号（必填）
+  --data <json|@file|@->  JSON 对象、文件或显式标准输入
+  --options <json>        CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --ids <ids>             批量目标 ID，逗号分隔并去重
+  --batch-fail-fast       失败后跳过剩余目标
+  -h, --help              显示命令帮助
+```
+
+最低版本：22.2 / biz13.2 / max8.2 / ipd5.2。
+
+把本测试单中已关联的用例指派给指定账号，同一用例可以在不同测试单中分别指派。
+
+能力：写入或需服务端确认；批量：--ids；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
+| --testtask-id | testtaskID | path | integer | 是 | — | 测试单 ID<br>{} |
+| --case-id-list | caseIdList | body | array | 是 | — | 本测试单已关联的用例 ID 数组<br>{"minItems":1,"items":{"type":"integer","minimum":1}} |
+| --assigned-to | assignedTo | body | string | 是 | — | 执行人账号<br>{"minLength":1} |
 
 <a id="action-testtask-get"></a>
 
@@ -16637,7 +16756,7 @@ Arguments:
 Options:
   --project-id <value>    项目ID（必填）
   --title <value>         基线名称。（必填）
-  --version <value>       基线版本。（必填）
+  --data-version <value>  基线版本。（必填）
   --category <value>      纳入基线的交付物 ID 列表。（必填）
   --type <value>          基线类型。
   --status <value>        基线状态。
@@ -16655,7 +16774,7 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --project-id | projectID | path | integer | 是 | — | 项目ID<br>{} |
 | --title | title | body | string | 是 | — | 基线名称。<br>{} |
-| --version | version | body | string | 是 | — | 基线版本。<br>{} |
+| --data-version | version | body | string | 是 | — | 基线版本。<br>{} |
 | --category | category | body | array | 是 | — | 纳入基线的交付物 ID 列表。<br>{"items":{"type":"string"}} |
 | --type | type | body | string | 否 | — | 基线类型。<br>{} |
 | --status | status | body | string | 否 | — | 基线状态。<br>{} |
@@ -16705,7 +16824,7 @@ Arguments:
 Options:
   --baseline-id <value>   baselineID（必填）
   --title <value>         基线名称。（必填）
-  --version <value>       基线版本。（必填）
+  --data-version <value>  基线版本。（必填）
   --category <value>      纳入基线的交付物 ID 列表。（必填）
   --comment <value>       编辑备注。
   --data <json|@file|@->  JSON 对象、文件或显式标准输入
@@ -16725,7 +16844,7 @@ Options:
 | --- | --- | --- | --- | --- | --- | --- |
 | --baseline-id | baselineID | path | integer | 是 | — | baselineID<br>{} |
 | --title | title | body | string | 是 | — | 基线名称。<br>{} |
-| --version | version | body | string | 是 | — | 基线版本。<br>{} |
+| --data-version | version | body | string | 是 | — | 基线版本。<br>{} |
 | --category | category | body | array | 是 | — | 纳入基线的交付物 ID 列表。<br>{"items":{"type":"string"}} |
 | --comment | comment | body | string | 否 | — | 编辑备注。<br>{} |
 
@@ -17143,22 +17262,23 @@ Options:
 
 <a id="module-workflowgroup"></a>
 
-## 项目流程 · workflowgroup
+## 流程模板 · workflowgroup
 
 ```text
 Usage: zentao workflowgroup [options] [command] [target]
 
-项目流程
+流程模板
 
 Arguments:
-  target          对象 ID 简写，等价于 zentao workflowgroup get <target>
+  target                     对象 ID 简写，等价于 zentao workflowgroup get <target>
 
 Options:
-  -h, --help      显示命令帮助
+  -h, --help                 显示命令帮助
 
 Commands:
-  props           返回对象字段定义（离线）
-  list [options]  获取项目流程列表（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
+  props                      返回对象字段定义（离线）
+  list [options]             获取项目流程列表（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
+  product-options [options]  获取创建产品可选的流程（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
 ```
 
 <a id="action-workflowgroup-list"></a>
@@ -17197,6 +17317,36 @@ Options:
 | --order-by | orderBy | query | string | 否 | — | 排序字段。<br>{} |
 | --page-size | recPerPage | query | number | 否 | — | 每页数量。<br>{} |
 | --page | pageID | query | number | 否 | — | 页码。<br>{} |
+
+<a id="action-workflowgroup-product-options"></a>
+
+## zentao workflowgroup product-options
+
+```text
+Usage: zentao workflowgroup product-options [options]
+
+获取创建产品可选的流程（最低版本：22.7 / biz13.7 / max8.7 / ipd5.7）
+
+Options:
+  --options <json>          CLI 调用选项（JSON 对象；显式命令行参数优先）
+  --fields <fields>         返回字段，逗号分隔
+  --html-to-markdown        显式将富文本字段转换为 Markdown
+  --max-items <number>      整次命令最多返回条数
+  --filter <expr>           当前获取范围内过滤；组内 AND，多次指定为 OR
+  --search <keywords>       当前获取范围内搜索
+  --search-fields <fields>  本地搜索字段
+  --sort <expr>             当前获取范围内排序，如 id:asc
+  -h, --help                显示命令帮助
+```
+
+最低版本：22.7 / biz13.7 / max8.7 / ipd5.7。
+
+返回已启用且非专属的产品流程，每项包含 id 和 name。将选中项的整数 id 传给 product/create 的 workflowGroup。
+
+能力：只读；批量：不支持；分页：不支持；本地文件：否。
+
+| 参数 | JSON 字段 | 位置 | 类型 | 必填 | 默认值 | 说明与约束 |
+| --- | --- | --- | --- | --- | --- | --- |
 
 <a id="module-resourcecalendar"></a>
 
